@@ -16,7 +16,7 @@ import bloodStain from '../../../assets/games/hurlinstein3d/blood-stain.png';
 
 Hurlinstein3D es un juego en primera persona en una mazmorra infinita, que se genera a medida que la explorás. **Para que aparezca el jefe, tenés que matar a los 20 enemigos de la partida.** Si lo matás, ganás; si tu vida llega a cero, perdés.
 
-Los enemigos patrullan y te persiguen cuando te ven, y te sacan vida por contacto. **El jefe es el mismo mutante, teñido de rojo y más grande.** Aguanta cinco disparos y por contacto te saca el doble de vida.
+Los enemigos patrullan y te persiguen cuando te ven, y te sacan vida por contacto. Cada enfermería tiene un botiquín que te devuelve la mitad de tu vida máxima. **El jefe es el mismo mutante, teñido de rojo y más grande.** Aguanta cinco disparos y por contacto te saca el doble de vida.
 
 <Figure
   src={boss}
@@ -58,7 +58,7 @@ La consigna pedía implementar dos algoritmos de simulación. **Elegimos raycast
 
 Con Alejo le fuimos dando forma al juego, con el feedback del profesor, Facundo Toufick Saiegh. **Dividimos el trabajo en un alcance mínimo y uno deseable.** El mínimo era recorrer una mazmorra procedural infinita, con colisiones y minimapa, en colores planos. El deseable sumaba combate, enemigos que patrullan y te persiguen, un jefe que define la victoria, texturas, iluminación, menús con ranking y un panel de admin. Hoy, Flat colors en el panel de admin vuelve el juego al mínimo: sin texturas, sin luces y con los enemigos como rectángulos.
 
-**Trabajamos por historias de usuario a partir del documento de diseño técnico (TDD).** Claude implementaba cada historia y nosotros la validábamos, la commiteábamos en develop y la pasábamos a main. El juego tiene 358 tests con el runner nativo de Node, y el render lo probamos a mano.
+**Trabajamos por historias de usuario a partir del documento de diseño técnico (TDD).** Claude implementaba cada historia y nosotros la validábamos, la commiteábamos en develop y la pasábamos a main. El juego tiene 432 tests con el runner nativo de Node, y el render lo probamos a mano.
 
 ### Raycasting con DDA
 
@@ -106,7 +106,7 @@ Para las texturas, **tomamos como referencia los edificios de la Universidad Nac
 
 <Figure
   src={enemy}
-  alt="Un mutante de ojos amarillos, de frente y muy cerca, en un pasillo con celosías negras en las paredes y paneles blancos y una luminaria en el techo. La mira está sobre su cabeza y la escopeta, abajo."
+  alt="Un mutante de ojos amarillos, de frente y muy cerca, en un pasillo con persianas negras en las paredes y paneles blancos y una luminaria en el techo. La mira está sobre su cabeza y la escopeta, abajo."
 />
 
 ## Segunda presentación del juego, el 24 de noviembre
@@ -119,12 +119,32 @@ Para las texturas, **tomamos como referencia los edificios de la Universidad Nac
 
 <Figure
   src={bloodStain}
-  alt="Una mancha de sangre sobre las baldosas del piso, en un pasillo con celosías negras en las paredes y paneles en el techo. Arriba a la izquierda, KILLS 2 / 3."
+  alt="Una mancha de sangre sobre las baldosas del piso, en un pasillo con persianas negras en las paredes y paneles en el techo. Arriba a la izquierda, KILLS 2 / 3."
 />
 
 **Para mirar arriba y abajo, el horizonte sube o baja y las paredes siguen verticales.** En el primer parcial, con la demo, lo habíamos mostrado como uno de los límites que Wolfenstein 3D aceptaba a cambio de velocidad. Lo resolvimos con el pitch de la parte de floor casting del tutorial de Lode, una técnica que se llama *y-shearing*. Pasado un ángulo chico se nota que la imagen se desliza, por eso la mirada llega a unos 17 grados. Los pasos bajan el ojo en cada pisada y corren la cámara hacia el pie de apoyo, y la escopeta se balancea con ellos. El disparo sigue la altura de la mira: si apuntás por encima de un enemigo, el proyectil pasa de largo. La mirada vertical y el balanceo se pueden apagar en el panel de admin para volver a la vista clásica del raycasting.
 
 **Los sonidos y la música tienen licencia CC0 y van embebidos en el juego.** En el menú suena una pista industrial y en la partida, una de metal. Vienen de OpenGameArt y Kenney, y cada efecto se recortó y se normalizó a un mismo volumen. Van como data URI, igual que los sprites, porque el juego se abre con doble clic, sin servidor, y desde el disco el navegador no deja cargar archivos. Los sonidos de los enemigos se oyen del lado donde están: el paneo sale del producto punto entre la dirección hacia el enemigo y el vector plane, que apunta a tu derecha, y el volumen baja con la distancia.
+
+## Antes de la presentación final
+
+Después de los seis cambios, **cada sala pasó a tener su identidad y los enemigos empezaron a buscarte.**
+
+### La UNAHUR de noche, sala por sala
+
+- Materiales nuevos dibujados por código: un piso de baldosas institucionales de media celda con grano fino, un techo de paneles suspendidos con luminarias fluorescentes, revoque con franjas institucionales y zócalo, y ventanas apaisadas con persiana o con vidrio.
+- Cada sala es un aula, un laboratorio o una oficina, con su paleta en las franjas, los marcos de las ventanas y el tinte del piso, un detalle propio en la pared (un pizarrón, un panel de laboratorio o una cartelera) y su propia intensidad y tono de luz. Los pasillos mantienen el revoque neutro.
+- Junto a cada salida de una sala, un cartel dice HACIA y la primera sala a la que llegás por ahí, verificada hasta 32 celdas: AULA, LAB, OFICINA o ENFERMERIA. Si no hay un destino único, dice SALIDA.
+- Más o menos uno de cada diez chunks tiene una enfermería de 8 por 8, con un botiquín flotante con halo que el minimapa marca con un punto verde. Cada botiquín cura la mitad de tu vida máxima, con un arpegio corto de arpa, una vez por partida; si tenés la vida llena, queda donde está.
+
+### Enemigos que te buscan
+
+- Patrullan un recorrido de 3 a 5 puntos dentro de su sala.
+- Recuerdan dónde te vieron por última vez: si te pierden, te buscan ahí durante 5 segundos antes de volver a patrullar.
+- Oyen los disparos a 10 celdas o menos, a través de las paredes, y van a investigar desde dónde disparaste.
+- El enemigo que te ve avisa a sus vecinos a 8 celdas o menos, que vienen a investigar.
+- Rodean paredes y otros cuerpos con una búsqueda de camino acotada a 8 celdas, y un grupo trabado en una puerta se acomoda en lugar de bloquearla.
+- El jefe tiene tres fases: plena, herida y desesperada. En cada una te persigue más rápido, a 2, 2,5 y 3 celdas por segundo, siempre más lento que vos; ruge en cada cambio y su tinte rojo se intensifica. Las fases se reparten según su vida máxima, así que también escalan si le subís los puntos de vida en el panel de admin.
 
 **Con todos estos cambios hicimos la presentación final, el martes 1 de diciembre.**
 
@@ -139,7 +159,7 @@ Para las texturas, **tomamos como referencia los edificios de la Universidad Nac
 - [Husk Mutant](https://opengameart.org/content/husk-mutant) by HorrorMovieRei, CC0
 - [FPS Gun Sprites](https://rekkimaru.itch.io/fps-gun-sprites) by Rekkimaru, free for any use
 - [UI BARS](https://guilemus.itch.io/ui-bars) by guilemus, free for commercial use
-- Sounds by the [Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), [JumboSizedFish](https://opengameart.org/content/toy-double-barrel-shotgun-sounds), [zer0_sol](https://opengameart.org/content/shotgun-reload-sound-effects), [artisticdude](https://opengameart.org/content/zombies-sound-pack), [qubodup](https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds), [Fantozzi](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone), [trazzz123](https://opengameart.org/content/cc0-deep-monster-roar) and [Kenney](https://kenney.nl/assets/ui-audio), CC0
+- Sounds by the [Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), [JumboSizedFish](https://opengameart.org/content/toy-double-barrel-shotgun-sounds), [zer0_sol](https://opengameart.org/content/shotgun-reload-sound-effects), [artisticdude](https://opengameart.org/content/zombies-sound-pack), [qubodup](https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds), [Fantozzi](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone), [trazzz123](https://opengameart.org/content/cc0-deep-monster-roar), [Spring Spring](https://opengameart.org/content/magic-words-healing-sound-effect) and [Kenney](https://kenney.nl/assets/ui-audio), CC0
 - Music: [Menacing Otherworld](https://opengameart.org/content/menacing-otherworld) by Ruskerdax and [Boss Battle #7](https://opengameart.org/content/boss-battle-7-metal) by nene; stings by [cynicmusic](https://opengameart.org/content/victory-fanfare-short) and [Robin Lamb](https://opengameart.org/content/game-over-dark-short-music-clips), CC0
 - Hurlinstein3D logo by Juan Manuel Gelay, made with Gemini Pro
 

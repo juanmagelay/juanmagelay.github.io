@@ -24,7 +24,7 @@ import bloodStain from '../../assets/games/hurlinstein3d/blood-stain.png';
 
 Hurlinstein3D is a first-person game in an infinite dungeon that is generated as you explore it. **To make the boss appear, you have to kill all 20 enemies in the game.** If you kill it, you win; if your life reaches zero, you lose.
 
-Enemies patrol and chase you when they see you, and they take your life on contact. **The boss is the same mutant, tinted red and bigger.** It takes five shots and does twice the damage on contact.
+Enemies patrol and chase you when they see you, and they take your life on contact. Each infirmary has a healing kit that gives you back half of your maximum life. **The boss is the same mutant, tinted red and bigger.** It takes five shots and does twice the damage on contact.
 
 <Figure
   src={boss}
@@ -66,7 +66,7 @@ The assignment asked us to implement two simulation algorithms. **We chose rayca
 
 Alejo and I shaped the game step by step, with feedback from our professor, Facundo Toufick Saiegh. **We split the work into a minimum scope and a desired one.** The minimum was walking through an infinite procedural dungeon, with collisions and a minimap, in flat colors. The desired scope added combat, enemies that patrol and chase you, a boss that defines victory, textures, lighting, menus with a ranking and an admin panel. Today, Flat colors in the admin panel takes the game back to the minimum: no textures, no lights and enemies as rectangles.
 
-**We worked in user stories based on the technical design document (TDD).** Claude implemented each story, and we validated it, committed it to develop and moved it to main. The game has 358 tests with Node's built-in test runner, and we tested the render by hand.
+**We worked in user stories based on the technical design document (TDD).** Claude implemented each story, and we validated it, committed it to develop and moved it to main. The game has 432 tests with Node's built-in test runner, and we tested the render by hand.
 
 ### Raycasting with DDA
 
@@ -134,6 +134,26 @@ For the textures, **we took the buildings of the Universidad Nacional de Hurling
 
 **The sounds and the music are CC0 and embedded in the game.** An industrial track plays in the menu and a metal one during the game. They come from OpenGameArt and Kenney, and each effect was trimmed and normalized to the same loudness. They go in as data URIs, like the sprites, because the game opens with a double click, without a server, and the browser does not let it load files from the disk. Enemy sounds come from the side where they are: the stereo pan comes from the dot product between the direction toward the enemy and the plane vector, which points to your right, and the volume drops with distance.
 
+## Before the final presentation
+
+After the six changes, **each room got its own identity and the enemies started looking for you.**
+
+### The UNAHUR at night, room by room
+
+- New materials drawn in code: half-cell institutional floor tiles with a fine grain, a suspended ceiling of panels with fluorescent lights, plaster with institutional bands and a baseboard, and wide windows with louvers or glass.
+- Each room is a classroom, a lab or an office, with its own palette for the bands, the window frames and the floor tint, a detail of its own on the wall (a blackboard, a lab panel or a notice board) and its own light intensity and tone. Corridors keep the neutral plaster.
+- Next to each room exit, a sign reads HACIA (toward) and the first room you reach through it, checked up to 32 cells away: AULA, LAB, OFICINA or ENFERMERIA (classroom, lab, office or infirmary). If there is no single destination, it reads SALIDA (exit).
+- About one chunk in ten has an 8 by 8 infirmary, with a floating healing kit with a halo that the minimap marks as a green dot. Each kit heals half of your maximum life, with a short harp arpeggio, once per game; if your life is full, it stays where it is.
+
+### Enemies that look for you
+
+- They patrol a route of 3 to 5 points inside their room.
+- They remember where they last saw you: if they lose you, they search there for 5 seconds before going back to their patrol.
+- They hear shots within 10 cells, through walls, and come to investigate where you fired from.
+- The enemy that sees you warns its neighbors within 8 cells, and they come to investigate.
+- They go around walls and other bodies with a path search limited to 8 cells, and a group stuck in a doorway makes way instead of blocking it.
+- The boss has three phases: full, wounded and desperate. In each one it chases you faster, at 2, 2.5 and 3 cells per second, always slower than you; it roars at each change, and its red tint deepens. The phases are split by its maximum life, so they also scale if you raise its hit points in the admin panel.
+
 **We showed all these changes at the final presentation, on Tuesday, December 1.**
 
 ## Credits
@@ -147,7 +167,7 @@ For the textures, **we took the buildings of the Universidad Nacional de Hurling
 - [Husk Mutant](https://opengameart.org/content/husk-mutant) by HorrorMovieRei, CC0
 - [FPS Gun Sprites](https://rekkimaru.itch.io/fps-gun-sprites) by Rekkimaru, free for any use
 - [UI BARS](https://guilemus.itch.io/ui-bars) by guilemus, free for commercial use
-- Sounds by the [Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), [JumboSizedFish](https://opengameart.org/content/toy-double-barrel-shotgun-sounds), [zer0_sol](https://opengameart.org/content/shotgun-reload-sound-effects), [artisticdude](https://opengameart.org/content/zombies-sound-pack), [qubodup](https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds), [Fantozzi](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone), [trazzz123](https://opengameart.org/content/cc0-deep-monster-roar) and [Kenney](https://kenney.nl/assets/ui-audio), CC0
+- Sounds by the [Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), [JumboSizedFish](https://opengameart.org/content/toy-double-barrel-shotgun-sounds), [zer0_sol](https://opengameart.org/content/shotgun-reload-sound-effects), [artisticdude](https://opengameart.org/content/zombies-sound-pack), [qubodup](https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds), [Fantozzi](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone), [trazzz123](https://opengameart.org/content/cc0-deep-monster-roar), [Spring Spring](https://opengameart.org/content/magic-words-healing-sound-effect) and [Kenney](https://kenney.nl/assets/ui-audio), CC0
 - Music: [Menacing Otherworld](https://opengameart.org/content/menacing-otherworld) by Ruskerdax and [Boss Battle #7](https://opengameart.org/content/boss-battle-7-metal) by nene; stings by [cynicmusic](https://opengameart.org/content/victory-fanfare-short) and [Robin Lamb](https://opengameart.org/content/game-over-dark-short-music-clips), CC0
 - Hurlinstein3D logo by Juan Manuel Gelay, made with Gemini Pro
 

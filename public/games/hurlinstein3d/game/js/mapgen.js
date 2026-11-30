@@ -7,10 +7,11 @@ const secondRoomChance = 0.5;
 const secondRoomMinSize = 4;
 const secondRoomMaxSize = 6;
 const secondRoomAttempts = 40;
+const roomArchetypeNames = ["classroom", "laboratory", "office"];
 
 let defaultChunkSeed = 0;
 
-function generateChunk(random) {
+function generateChunk(random, landmark = false) {
   if (!random) {
     random = createRandom(defaultChunkSeed);
     defaultChunkSeed += 1;
@@ -18,8 +19,10 @@ function generateChunk(random) {
   const cells = new Uint8Array(chunkSize * chunkSize);
   cells.fill(1);
 
-  const roomWidth = randomInteger(4, 8, random);
-  const roomHeight = randomInteger(4, 8, random);
+  const randomWidth = randomInteger(4, 8, random);
+  const randomHeight = randomInteger(4, 8, random);
+  const roomWidth = landmark ? 8 : randomWidth;
+  const roomHeight = landmark ? 8 : randomHeight;
   const roomX = randomInteger(2, chunkSize - roomWidth - 2, random);
   const roomY = randomInteger(2, chunkSize - roomHeight - 2, random);
   const room = { x: roomX, y: roomY, width: roomWidth, height: roomHeight };
@@ -42,7 +45,21 @@ function generateChunk(random) {
     connectRooms(cells, room, secondRoom);
   }
 
-  return { cells, room, roomCenter, secondRoom };
+  // D-46: assign room identities after layout so they cannot change geometry.
+  const roomArchetypes = [pickRoomArchetype(random)];
+  if (landmark) {
+    roomArchetypes[0] = "infirmary";
+  }
+  if (secondRoom) {
+    roomArchetypes.push(pickRoomArchetype(random));
+  }
+
+  return { cells, room, roomCenter, secondRoom, roomArchetypes, landmark };
+}
+
+// D-46: use the chunk's seeded sequence; no shared or unseeded randomness.
+function pickRoomArchetype(random) {
+  return roomArchetypeNames[Math.floor(random() * roomArchetypeNames.length)];
 }
 
 // D-11: rolls the second room, tries to place it clear of the main room and,

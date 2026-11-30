@@ -16,7 +16,7 @@ import bloodStain from '../../../assets/games/hurlinstein3d/blood-stain.png';
 
 Hurlinstein3D é um jogo em primeira pessoa em uma masmorra infinita, que é gerada conforme você explora. **Para o chefe aparecer, você precisa matar os 20 inimigos da partida.** Se você o matar, vence; se sua vida chegar a zero, perde.
 
-Os inimigos patrulham e perseguem você quando o veem, e tiram sua vida por contato. **O chefe é o mesmo mutante, tingido de vermelho e maior.** Ele aguenta cinco tiros e, por contato, tira o dobro de vida.
+Os inimigos patrulham e perseguem você quando o veem, e tiram sua vida por contato. Cada enfermaria tem um kit médico que devolve metade da sua vida máxima. **O chefe é o mesmo mutante, tingido de vermelho e maior.** Ele aguenta cinco tiros e, por contato, tira o dobro de vida.
 
 <Figure
   src={boss}
@@ -58,7 +58,7 @@ A proposta pedia implementar dois algoritmos de simulação. **Escolhemos raycas
 
 Eu e o Alejo fomos dando forma ao jogo, com o feedback do professor, Facundo Toufick Saiegh. **Dividimos o trabalho em um escopo mínimo e um desejável.** O mínimo era percorrer uma masmorra procedural infinita, com colisões e minimapa, em cores chapadas. O desejável somava combate, inimigos que patrulham e perseguem você, um chefe que define a vitória, texturas, iluminação, menus com ranking e um painel de admin. Hoje, Flat colors no painel de admin leva o jogo de volta ao mínimo: sem texturas, sem luzes e com os inimigos como retângulos.
 
-**Trabalhamos com histórias de usuário a partir do documento de design técnico (TDD).** O Claude implementava cada história, e nós a validávamos, fazíamos o commit em develop e a passávamos para main. O jogo tem 358 testes com o test runner nativo do Node, e o render nós testamos à mão.
+**Trabalhamos com histórias de usuário a partir do documento de design técnico (TDD).** O Claude implementava cada história, e nós a validávamos, fazíamos o commit em develop e a passávamos para main. O jogo tem 432 testes com o test runner nativo do Node, e o render nós testamos à mão.
 
 ### Raycasting com DDA
 
@@ -126,6 +126,26 @@ Para as texturas, **tomamos como referência os prédios da Universidad Nacional
 
 **Os sons e a música têm licença CC0 e vão embutidos no jogo.** No menu toca uma faixa industrial e na partida, uma de metal. Vêm do OpenGameArt e da Kenney, e cada efeito foi cortado e normalizado para o mesmo volume. Eles vão como data URI, igual aos sprites, porque o jogo abre com um clique duplo, sem servidor, e a partir do disco o navegador não deixa carregar arquivos. Os sons dos inimigos vêm do lado onde eles estão: o pan estéreo sai do produto escalar entre a direção até o inimigo e o vetor plane, que aponta para a sua direita, e o volume cai com a distância.
 
+## Antes da apresentação final
+
+Depois das seis mudanças, **cada sala ganhou sua própria identidade e os inimigos começaram a procurar você.**
+
+### A UNAHUR à noite, sala por sala
+
+- Materiais novos desenhados em código: um chão de ladrilhos institucionais de meia célula com grão fino, um teto de painéis suspensos com luminárias fluorescentes, reboco com faixas institucionais e rodapé, e janelas horizontais com venezianas ou vidro.
+- Cada sala é uma sala de aula, um laboratório ou um escritório, com sua paleta nas faixas, nas molduras das janelas e no tom do chão, um detalhe próprio na parede (uma lousa, um painel de laboratório ou um quadro de avisos) e sua própria intensidade e tom de luz. Os corredores mantêm o reboco neutro.
+- Ao lado de cada saída de sala, uma placa diz HACIA (rumo a) e a primeira sala que você alcança por ali, verificada até 32 células: AULA, LAB, OFICINA ou ENFERMERIA (sala de aula, laboratório, escritório ou enfermaria). Se não houver um destino único, diz SALIDA (saída).
+- Cerca de um em cada dez chunks tem uma enfermaria de 8 por 8, com um kit médico flutuante com halo que o minimapa marca com um ponto verde. Cada kit cura metade da sua vida máxima, com um arpejo curto de harpa, uma vez por partida; se a sua vida estiver cheia, ele fica onde está.
+
+### Inimigos que procuram você
+
+- Patrulham um percurso de 3 a 5 pontos dentro da sua sala.
+- Lembram onde viram você pela última vez: se perdem você de vista, procuram ali durante 5 segundos antes de voltar a patrulhar.
+- Ouvem os tiros a 10 células ou menos, através das paredes, e vão investigar de onde você atirou.
+- O inimigo que vê você avisa os vizinhos a 8 células ou menos, que vêm investigar.
+- Contornam paredes e outros corpos com uma busca de caminho limitada a 8 células, e um grupo travado em uma porta se reorganiza em vez de bloqueá-la.
+- O chefe tem três fases: plena, ferida e desesperada. Em cada uma ele persegue você mais rápido, a 2, 2,5 e 3 células por segundo, sempre mais devagar que você; ruge a cada mudança, e seu tom vermelho fica mais intenso. As fases são divididas pela vida máxima dele, então também escalam se você aumentar os pontos de vida dele no painel de admin.
+
 **Fizemos a apresentação final com todas essas mudanças na terça-feira, 1º de dezembro.**
 
 ## Créditos
@@ -139,7 +159,7 @@ Para as texturas, **tomamos como referência os prédios da Universidad Nacional
 - [Husk Mutant](https://opengameart.org/content/husk-mutant) by HorrorMovieRei, CC0
 - [FPS Gun Sprites](https://rekkimaru.itch.io/fps-gun-sprites) by Rekkimaru, free for any use
 - [UI BARS](https://guilemus.itch.io/ui-bars) by guilemus, free for commercial use
-- Sounds by the [Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), [JumboSizedFish](https://opengameart.org/content/toy-double-barrel-shotgun-sounds), [zer0_sol](https://opengameart.org/content/shotgun-reload-sound-effects), [artisticdude](https://opengameart.org/content/zombies-sound-pack), [qubodup](https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds), [Fantozzi](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone), [trazzz123](https://opengameart.org/content/cc0-deep-monster-roar) and [Kenney](https://kenney.nl/assets/ui-audio), CC0
+- Sounds by the [Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), [JumboSizedFish](https://opengameart.org/content/toy-double-barrel-shotgun-sounds), [zer0_sol](https://opengameart.org/content/shotgun-reload-sound-effects), [artisticdude](https://opengameart.org/content/zombies-sound-pack), [qubodup](https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds), [Fantozzi](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone), [trazzz123](https://opengameart.org/content/cc0-deep-monster-roar), [Spring Spring](https://opengameart.org/content/magic-words-healing-sound-effect) and [Kenney](https://kenney.nl/assets/ui-audio), CC0
 - Music: [Menacing Otherworld](https://opengameart.org/content/menacing-otherworld) by Ruskerdax and [Boss Battle #7](https://opengameart.org/content/boss-battle-7-metal) by nene; stings by [cynicmusic](https://opengameart.org/content/victory-fanfare-short) and [Robin Lamb](https://opengameart.org/content/game-over-dark-short-music-clips), CC0
 - Hurlinstein3D logo by Juan Manuel Gelay, made with Gemini Pro
 

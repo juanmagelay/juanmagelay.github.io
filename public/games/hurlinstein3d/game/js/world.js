@@ -4,6 +4,17 @@ const generatedChunks = new Map();
 const lightsByChunk = new Map();
 // D-38: the rooms of every chunk, in world cells, so enemies can spawn in them
 const roomsByChunk = new Map();
+const roomArchetypeGridsByChunk = new Map();
+const roomArchetypeIds = { classroom: 1, laboratory: 2, office: 3, infirmary: 4 };
+// D-60b: one persistent kit per infirmary chunk, cleared on a new game.
+const medicalKitsByChunk = new Map();
+// D-60b: the player picks a kit up within this distance, in cells, and it
+// restores this share of the maximum health. D-65c: the renderer stops
+// drawing a kit nearer than the same reach.
+const medicalKitPickupRadius = 0.5;
+const medicalKitHealShare = 0.5;
+// D-62: destination searches run once for each generated room.
+const roomExitDestinations = new WeakMap();
 // TDD 2.3.2: every enemy is listed in the chunk it stands in and in its cell
 const enemiesByChunk = new Map();
 const enemiesByCell = new Map();
@@ -36,9 +47,21 @@ function getChunkKey(cx, cy) {
 function getChunkCells(cx, cy) {
   const key = getChunkKey(cx, cy);
   if (!generatedChunks.has(key)) {
-    const generatedChunk = generateChunk(createRandom(getChunkSeed(worldSeed, cx, cy)));
+    const chunkSeed = getChunkSeed(worldSeed, cx, cy);
+    // D-49: a separate seeded sequence leaves ordinary chunk layouts unchanged.
+    const landmark = createRandom(chunkSeed ^ 0x49d49d49)() < 0.1;
+    const generatedChunk = generateChunk(createRandom(chunkSeed), landmark);
     generatedChunks.set(key, generatedChunk.cells);
-    roomsByChunk.set(key, getChunkRooms(generatedChunk, cx, cy));
+    const rooms = getChunkRooms(generatedChunk, cx, cy);
+    roomsByChunk.set(key, rooms);
+    roomArchetypeGridsByChunk.set(key, createRoomArchetypeGrid(generatedChunk));
+    if (generatedChunk.landmark) {
+      medicalKitsByChunk.set(key, {
+        x: cx * chunkSize + generatedChunk.roomCenter.x,
+        y: cy * chunkSize + generatedChunk.roomCenter.y,
+        consumed: false,
+      });
+    }
     lightsByChunk.set(key, createChunkLights(generatedChunk, cx, cy));
     if (cx === 0 && cy === 0) {
       spawnRoomCenter = generatedChunk.roomCenter;
@@ -47,24 +70,156 @@ function getChunkCells(cx, cy) {
   return generatedChunks.get(key);
 }
 
+// D-46: room metadata is generated and cached with its chunk.
+function getRoomsForChunk(cx, cy) {
+  getChunkCells(cx, cy);
+  return roomsByChunk.get(getChunkKey(cx, cy));
+}
+
+function getRoomArchetypeGrid(cx, cy) {
+  getChunkCells(cx, cy);
+  return roomArchetypeGridsByChunk.get(getChunkKey(cx, cy));
+}
+
+function createRoomArchetypeGrid(chunk) {
+  const archetypes = new Uint8Array(chunkSize * chunkSize);
+  const rooms = chunk.secondRoom ? [chunk.room, chunk.secondRoom] : [chunk.room];
+  rooms.forEach((room, index) => {
+    const archetypeId = roomArchetypeIds[chunk.roomArchetypes[index]] || 0;
+    for (let y = room.y; y < room.y + room.height; y += 1) {
+      for (let x = room.x; x < room.x + room.width; x += 1) {
+        archetypes[y * chunkSize + x] = archetypeId;
+      }
+    }
+  });
+  return archetypes;
+}
+
+// D-62: search from a specific exit, stopping at the first different room.
+// A tie between distinct rooms is ambiguous, so it is not advertised.
+function findNextRoomFromExit(startX, startY, sourceRoom, getCellAt, getRoomAt, maxSteps) {
+  const queue = [{ x: startX, y: startY, steps: 0 }];
+  const visited = new Set();
+  const directions = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+  let nearest = null;
+  let nearestSteps = Infinity;
+  let ambiguous = false;
+  for (let index = 0; index < queue.length; index += 1) {
+    const current = queue[index];
+    if (current.steps > maxSteps || current.steps > nearestSteps) break;
+    const key = `${current.x},${current.y}`;
+    if (visited.has(key)) continue;
+    visited.add(key);
+    if (getCellAt(current.x, current.y) !== 0) continue;
+    const room = getRoomAt(current.x, current.y);
+    if (room === sourceRoom) continue;
+    if (room) {
+      if (nearest && nearest !== room) ambiguous = true;
+      else nearest = room;
+      nearestSteps = current.steps;
+      continue;
+    }
+    for (const [dx, dy] of directions) {
+      queue.push({ x: current.x + dx, y: current.y + dy, steps: current.steps + 1 });
+    }
+  }
+  return ambiguous ? null : nearest;
+}
+
+// D-62: an exit is an air cell directly beyond a room's perimeter.
+function getRoomExitCells(room, getCellAt) {
+  const exits = [];
+  for (let x = room.x; x < room.x + room.width; x += 1) {
+    if (getCellAt(x, room.y - 1) === 0) exits.push({ x, y: room.y - 1, direction: 0 });
+    if (getCellAt(x, room.y + room.height) === 0) {
+      exits.push({ x, y: room.y + room.height, direction: 1 });
+    }
+  }
+  for (let y = room.y; y < room.y + room.height; y += 1) {
+    if (getCellAt(room.x - 1, y) === 0) exits.push({ x: room.x - 1, y, direction: 2 });
+    if (getCellAt(room.x + room.width, y) === 0) {
+      exits.push({ x: room.x + room.width, y, direction: 3 });
+    }
+  }
+  return exits;
+}
+
+// D-62: cache the first reachable room for every real opening in this room.
+function getRoomExitDestinations(room) {
+  if (roomExitDestinations.has(room)) {
+    return roomExitDestinations.get(room);
+  }
+  const destinations = getRoomExitCells(room, getCell)
+    .map((exit) => ({
+      ...exit,
+      destination: findNextRoomFromExit(
+        exit.x,
+        exit.y,
+        room,
+        getCell,
+        getRoomAtCell,
+        chunkSize * 2,
+      ),
+    }));
+  roomExitDestinations.set(room, destinations);
+  return destinations;
+}
+
+function getRoomAtCell(x, y) {
+  const cx = Math.floor(x / chunkSize);
+  const cy = Math.floor(y / chunkSize);
+  return getRoomsForChunk(cx, cy).find((room) =>
+    x >= room.x && x < room.x + room.width &&
+    y >= room.y && y < room.y + room.height) || null;
+}
+
+function collectMedicalKit(player) {
+  const cx = Math.floor(player.posX / chunkSize);
+  const cy = Math.floor(player.posY / chunkSize);
+  getChunkCells(cx, cy);
+  const kit = medicalKitsByChunk.get(getChunkKey(cx, cy));
+  if (!kit || kit.consumed || player.health <= 0 || player.health >= player.maxHealth) {
+    return false;
+  }
+  const dx = player.posX - kit.x;
+  const dy = player.posY - kit.y;
+  if (dx * dx + dy * dy > medicalKitPickupRadius * medicalKitPickupRadius) {
+    return false;
+  }
+  player.health = Math.min(player.maxHealth, player.health + player.maxHealth * medicalKitHealShare);
+  kit.consumed = true;
+  // D-66c: the pickup plays its healing cue, once, in the frame it heals
+  playSound("healKit");
+  return true;
+}
+
 // D-10: a light sits at the center of every room of the chunk, in world cells.
+const roomLightIntensityFactors = {
+  classroom: 0.9,
+  laboratory: 1,
+  office: 0.8,
+  infirmary: 1.1,
+};
+
 function createChunkLights(chunk, cx, cy) {
   return getChunkRooms(chunk, cx, cy).map((room) => ({
     x: room.x + room.width / 2,
     y: room.y + room.height / 2,
     radius: lightRadius,
-    intensity: lightIntensity,
+    intensity: lightIntensity * (roomLightIntensityFactors[room.archetype] ?? 1),
   }));
 }
 
 // D-11: the main room and, in half of the chunks, the second one, in world cells
 function getChunkRooms(chunk, cx, cy) {
   const rooms = chunk.secondRoom ? [chunk.room, chunk.secondRoom] : [chunk.room];
-  return rooms.map((room) => ({
+  return rooms.map((room, index) => ({
     x: cx * chunkSize + room.x,
     y: cy * chunkSize + room.y,
     width: room.width,
     height: room.height,
+    archetype: chunk.roomArchetypes[index],
+    landmark: index === 0 && chunk.landmark,
   }));
 }
 
@@ -218,6 +373,11 @@ function pickRandomCell(cells, index) {
 }
 
 function removeAllEnemies() {
+  for (const enemies of enemiesByChunk.values()) {
+    for (const enemy of enemies) {
+      enemy.lastSeenPosition = null;
+    }
+  }
   enemiesByChunk.clear();
   enemiesByCell.clear();
 }
@@ -237,6 +397,8 @@ function resetGame(seed) {
   generatedChunks.clear();
   lightsByChunk.clear();
   roomsByChunk.clear();
+  roomArchetypeGridsByChunk.clear();
+  medicalKitsByChunk.clear();
   removeAllEnemies();
   clearDyingEnemies();
   clearStains();
@@ -312,6 +474,7 @@ function addEnemyAtCell(cellX, cellY) {
     contactDamage: enemyContactDamage,
     state: "idle",
     stateTime: 0,
+    lastSeenPosition: null,
     // D-27c: ticker units until the next contact hit; 0 hits on first contact
     hitWait: 0,
   };
@@ -378,6 +541,7 @@ function addBossAtCell(cellX, cellY) {
     isBoss: true,
     state: "idle",
     stateTime: 0,
+    lastSeenPosition: null,
     hitWait: 0,
   };
   nextEnemyId += 1;

@@ -60,6 +60,18 @@ function getGameFrameSize(windowWidth, windowHeight, canvasWidth) {
 // TDD 1.3: flat colors, from the demo palette
 const ceilingColor = 0x111b28;
 const floorColor = 0x172333;
+// D-45b: two restrained tile units per world cell, with lighter grout
+const floorTilesPerCell = 2;
+const floorJointWidth = 0.035;
+const floorTileValue = 142;
+const floorJointValue = 76;
+const floorTileVariation = 5;
+const floorGrainSize = 8;
+// D-45d: larger, finer-jointed ceiling panels with a muted green-gray finish
+const ceilingPanelHeight = 0.5;
+const ceilingJointWidth = 0.018;
+const ceilingPanelValue = 174;
+const ceilingJointValue = 99;
 // D-02: muted wall colors are assigned deterministically by chunk coordinate
 const wallPalette = [0x4a6fa5, 0x4d8b84, 0xa77845, 0x7b5b98];
 const side1Brightness = 0.65;
@@ -69,6 +81,8 @@ const distanceBrightnessBands = [1, 0.75, 0.4, 0.08];
 // Set to false to fall back to the flat color mode of TDD 1.3.
 let useWallTextures = true;
 const wallTextureSize = 64;
+// D-45c: retain chunk identity without tinting textured plaster toward black
+const wallTextureChunkTint = 0.2;
 // A very close wall would need an enormous sprite; clamp it to keep it sane
 const wallSpriteMaxHeight = screenHeight * 8;
 

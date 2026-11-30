@@ -90,6 +90,9 @@ async function startGame() {
   wallStrips = createWallStripSprites();
   gameLayer.addChild(wallStrips.container);
 
+  const medicalKits = new PIXI.Graphics();
+  gameLayer.addChild(medicalKits);
+
   // D-04c2: enemies draw over the walls, occluded per strip by the wall depth
   const enemies = new PIXI.Graphics();
   gameLayer.addChild(enemies);
@@ -351,6 +354,7 @@ async function startGame() {
     lookPlayerWithMouse(player, mouseLookPixels);
     // D-40d: the distance actually walked moves the footstep bob
     const walked = updatePlayer(player, pressedControls, ticker.deltaTime);
+    collectMedicalKit(player);
     updateFootstepBob(player, walked, ticker.deltaTime);
     // D-25: enemies left far behind come back near the player's new chunk
     gatherFarEnemies(player);
@@ -388,6 +392,7 @@ async function startGame() {
     // D-28c: the textured floor and ceiling follow the Textures toggle (D-16d)
     updateFloorCasting(floorCastingSurface, drawingCamera, useWallTextures && !gameSettings.flatColors);
     drawWalls(walls, drawingCamera, wallStrips);
+    drawMedicalKits(medicalKits, drawingCamera);
     drawEnemies(enemies, drawingCamera, enemyStrips);
     drawBloodDrops(bloodDropParticles, drawingCamera);
     drawProjectiles(projectileGraphics, drawingCamera);

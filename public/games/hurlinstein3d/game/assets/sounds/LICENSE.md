@@ -1,12 +1,12 @@
 # Sounds and music
 
-Every file in this folder is a processed copy of a CC0 1.0 Universal (public domain dedication) recording, https://creativecommons.org/publicdomain/zero/1.0/. All were downloaded on 2026-11-26 from the pages below, and each license was read on the asset page. CC0 needs no attribution; the authors are credited anyway in the README and the credits screen. None comes from a commercial game.
+Every file in this folder is a processed copy of a CC0 1.0 Universal (public domain dedication) recording, https://creativecommons.org/publicdomain/zero/1.0/. All were downloaded on 2026-11-26 (`healKit.m4a` on 2026-11-30) from the pages below, and each license was read on the asset page. CC0 needs no attribution; the authors are credited anyway in the README and the credits screen. None comes from a commercial game.
 
 ## Processing
 
 The same steps for every file, made with macOS `afconvert` and a small Python script (standard library only) outside the repo:
 
-1. Decoded to 16-bit PCM at 44,100 Hz (the firearm recording was 96,000 Hz, 24-bit).
+1. Decoded to 16-bit PCM at 44,100 Hz (the firearm recording was 96,000 Hz, 24-bit, and the healing one 96,000 Hz, 16-bit).
 2. Effects mixed down to mono; the stings and the music stay stereo.
 3. Effects trimmed: the silence before the sound is cut (4 ms kept before the first sample over 3% of the peak) and the tail after the last sample over 1% of the peak (0.2% for the shot, to keep its echo), with a 3 ms fade in and a 10 ms fade out. A cut that is still too long ends with a longer fade out (the times below).
 4. Normalized to the same loudness: RMS 0.2 for the effects and 0.18 for the stings and the music, never past a peak of 0.89 (-1 dBFS). The shot and the dry fire then get a soft saturation, `peak * tanh(drive * x / peak) / tanh(drive)`, which raises the quiet part and keeps the peak, so they hit harder.
@@ -25,6 +25,7 @@ The same steps for every file, made with macOS `afconvert` and a small Python sc
 | `enemyDeath.m4a` | [Zombies Sound Pack](https://opengameart.org/content/zombies-sound-pack) | artisticdude | `zombies/zombie-16.wav`, from `zombies.zip` | Whole groan, 1.39 s |
 | `enemyAlert.m4a` | [Zombies Sound Pack](https://opengameart.org/content/zombies-sound-pack) | artisticdude | `zombies/zombie-21.wav`, from `zombies.zip` | Whole growl, 1.06 s |
 | `playerHit.m4a` | [15 vocal male strain/hurt/pain/jump sounds](https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds) | qubodup | `slightscream-03.flac`, from `slightscreams.7z` | Whole grunt, 0.49 s |
+| `healKit.m4a` | [Magic Words + Healing Sound Effect](https://opengameart.org/content/magic-words-healing-sound-effect) | Spring Spring | `health_restore.wav` | Harp swell, the first 1.6 s, the last 0.6 s fading out |
 | `bossAppear.m4a` | [CC0 Deep Monster Roar](https://opengameart.org/content/cc0-deep-monster-roar) | trazzz123 | `monster_roar.wav` | First 3.2 s, the last 1.2 s fading out |
 | `footstepLeft.m4a` | [Fantozzi's Footsteps (Grass/Sand & Stone)](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) | Fantozzi, packed by qubodup | `Fantozzi-footsteps/flac/Fantozzi-StoneL1.flac`, from `Fantozzi-footsteps.7z` | Whole step, 0.37 s |
 | `footstepRight.m4a` | [Fantozzi's Footsteps (Grass/Sand & Stone)](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) | Fantozzi, packed by qubodup | `Fantozzi-footsteps/flac/Fantozzi-StoneR1.flac`, from `Fantozzi-footsteps.7z` | Whole step, 0.36 s |
@@ -48,6 +49,7 @@ Source downloads:
 - `shotgunsounds.zip`: `31128a93eee729cadcd1cdeabca6b6b1f655578101109b59c0fb5dd4b96e6079`
 - `zombies.zip`: `8096ceeb4dac35d9eef9bfe0cc6649778d1eebf141b208d394ac338b9e5be314`; `zombie-5.wav`: `6920b559f953d19737f65a9da5b31f7bb3e1421c48552f52d7a57399d507574b`; `zombie-16.wav`: `637f8d26b186005246a279fb19def56c81eebcf144c2346460ac1e4fc0075fc7`; `zombie-21.wav`: `d58c26ae8df808238becc3434cf46778fca4582e9fcda138bdc01f720ecbbefc`
 - `slightscreams.7z`: `3220b234efed17305bef05fe82c5d2e2b38302ae02b0d188021af9b045499a1e`; `slightscream-03.flac`: `4d150f341ac621a7d8b6d0891d946c6c934964b0b5ef06a00ffe24ddacfea235`
+- `health_restore.wav`: `c254c71a4e09af6cfe0825f16ac466c745e694cbaf30487f0a1ec7186598f3dd`
 - `monster_roar.wav`: `040d2841619c732098c30a638731317d13d7647e5ce1a75a3246219ce4b162ff`
 - `Fantozzi-footsteps.7z`: `415d360e0911c1c1c5355ee94023b772e6f4044f59b9b580610e7dbffd1840fd`; `Fantozzi-StoneL1.flac`: `7cfa4a2f500ae2bd19a961022296611d837c34ca2e556fe68deb692388f49971`; `Fantozzi-StoneR1.flac`: `7073bddd2e3ba432e15a83844180c0ebc52835c2c6bab0fa902ee5952499c729`
 - Kenney UI Audio zip: `946fc23a63d535d693eb31b2eabb80c8c28d6351e2186b344ceb71b2cb1d5eb6`; `rollover2.ogg`: `d0bc0fcba496d73df1da8c145e5330df75f87ab5a4f33a9b71461b006b5c338e`; `click1.ogg`: `59175ac17cd49a68dd736285738441287636112a84a6f7ce0d89921bda5a5360`
@@ -65,6 +67,7 @@ Files in this folder:
 - `enemyDeath.m4a`: `8c6ddc7fc0dce7c93d017c1fd529faec75d4c8aea17fd1bfc3c7c5c0f02d6344`
 - `enemyAlert.m4a`: `7d79acf1f0caf18154df14840c38907749424731729c288c7f7588aed18141ae`
 - `playerHit.m4a`: `65400ee12719ccdb251e33de24285ccfd9d68fd64585679c08b5203a191582d5`
+- `healKit.m4a`: `a365085a0decb021d1fbcf9754cf57d77b7f381770387d58bdf7206fce0fb55a`
 - `bossAppear.m4a`: `222ee68d3528d0626ddce71fbcda2b1abf1121632df9d3fbaf2f3d0e48c3dacd`
 - `footstepLeft.m4a`: `a89482903706c672ac89976d7f2f24f2b009699e1b5c26930fe93e740edcfad5`
 - `footstepRight.m4a`: `21dc40918d4183d22480c491b9aef063dde1d45d4ab84a828a4385e4dc2c6ce5`

@@ -100,7 +100,8 @@ function canFireShot(player) {
 }
 
 // D-41d: a shot plays the blast; pulling the trigger on an empty magazine
-// plays a dry click instead (not while reloading: the reload is heard)
+// plays a dry click instead (not while reloading: the reload is heard).
+// D-55: only a real shot is heard by the enemies; the dry click never alerts.
 function tryFire(player) {
   if (!canFireShot(player)) {
     if (player.ammo === 0 && !player.reloading) {
@@ -111,6 +112,7 @@ function tryFire(player) {
   player.ammo -= 1;
   player.shotCooldown = shotCooldownDuration;
   playSound("shot");
+  alertEnemiesToShot(player);
   return true;
 }
 

@@ -25,6 +25,8 @@ const soundLevels = {
   enemyDeath: 0.9,
   enemyAlert: 0.7,
   playerHit: 0.8,
+  // D-66c: the healing kit pickup, a soft cue under the shot and the hits
+  healKit: 0.6,
   bossAppear: 1,
   footstepLeft: 0.35,
   footstepRight: 0.35,

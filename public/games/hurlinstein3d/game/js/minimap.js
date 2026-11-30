@@ -173,6 +173,14 @@ function drawMinimap(graphics, player) {
     graphics.fill(minimapStainColor);
   }
 
+  // D-60b: uncollected kits appear as green dots.
+  for (const kit of medicalKitsByChunk.values()) {
+    if (kit.consumed || !isInsideMinimapWindow(kit.x, kit.y, firstMapX, firstMapY)) continue;
+    const x = minimapX + (kit.x - firstMapX) * minimapCellSize;
+    const y = minimapY + (kit.y - firstMapY) * minimapCellSize;
+    graphics.circle(x, y, 3).fill(0x45ef83);
+  }
+
   // D-16e and D-16f: optional layers for the defense, over the walls and under
   // the enemies and the player
   if (gameSettings.chunkBorders) {
