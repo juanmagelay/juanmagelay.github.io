@@ -158,6 +158,12 @@ const KEY_NAMES = {
     'Flechas izquierda / derecha': 'Left / Right',
     'Espacio / Clic': 'Space / Click',
     'R / Clic derecho': 'R / Right click',
+    // Issue #23: the touch controls of Hurlinstein3D. FIRE and RELOAD are the labels on the game's buttons.
+    'Stick arriba / abajo': 'Stick up / down',
+    'Stick izquierda / derecha': 'Stick left / right',
+    'Deslizar sobre la vista': 'Swipe the view',
+    'Botón FIRE': 'Fire button',
+    'Botón RELOAD': 'Reload button',
   },
   pt: {
     Espaço: 'Space',
@@ -169,6 +175,11 @@ const KEY_NAMES = {
     'Setas esquerda / direita': 'Left / Right',
     'Espaço / Clique': 'Space / Click',
     'R / Clique direito': 'R / Right click',
+    'Stick para cima / para baixo': 'Stick up / down',
+    'Stick para a esquerda / direita': 'Stick left / right',
+    'Deslizar na tela': 'Swipe the view',
+    'Botão FIRE': 'Fire button',
+    'Botão RELOAD': 'Reload button',
   },
 };
 const sameKeys = (keys, lang) => keys.map((key) => KEY_NAMES[lang][key] ?? key);
@@ -289,13 +300,43 @@ for (const lang of LANGS) {
         assert.ok(!script.includes('localStorage'), 'The page script uses localStorage');
       });
 
-      // Scenario: en un celular o una tablet sin teclado, Play queda deshabilitado con un aviso.
-      test(`${path}: without a fine pointer, Play is disabled with a note`, { skip }, () => {
-        const note = html.match(/<p\b[^>]*data-game-play-unavailable[^>]*>([\s\S]*?)<\/p>/);
-        assert.ok(note && hasAttribute(note[0], 'hidden'), 'No hidden note for phones and tablets');
-        assert.equal(stripTags(note[1]), t.playNeedsKeyboard);
-        assert.ok(pageScripts(html).includes('(any-pointer: fine)'), 'The page script does not check for a fine pointer');
-      });
+      if (data.touch === 'true') {
+        // Issue #23. Scenario: en un celular o una tablet, Play abre un juego con controles táctiles.
+        test(`${path}: a game with touch controls keeps Play on phones and tablets, with the note about Close`, { skip }, () => {
+          assert.ok(!/<p\b[^>]*data-game-play-unavailable/.test(html), 'The page still has the note that asks for a keyboard');
+          const button = page.head.match(/<button\b[^>]*data-game-play-button[^>]*>/)?.[0];
+          assert.ok(button && !hasAttribute(button, 'disabled'), 'Play is disabled');
+          const note = html.match(/<p\b[^>]*data-game-play-note-touch[^>]*>([\s\S]*?)<\/p>/);
+          assert.ok(note, 'No note for phones and tablets under Play');
+          assert.equal(stripTags(note[1]), t.playNoteTouch);
+          assert.match(pageCss(html), /@media\s*\(pointer:\s*coarse\)/, 'No styles for a screen whose main pointer is a finger');
+        });
+
+        // Issue #23. Scenario: Cerrar, sobre el juego, lo cierra y te devuelve a la página.
+        test(`${path}: a Close button over the game, in the page's language, leaves full screen and closes it`, { skip }, () => {
+          const stage = html.slice(html.search(/<div\b[^>]*id="game-stage"/));
+          const close = stage.match(/<button\b[^>]*data-game-stage-close[^>]*>([\s\S]*?)<\/button>/);
+          assert.ok(close, 'No Close button in the stage');
+          assert.match(close[0], /class="[^"]*\bbutton\b[^"]*\bgame-stage-close\b/);
+          assert.equal(stripTags(close[1]), t.closeGame);
+          const script = pageScripts(html);
+          assert.ok(script.includes('data-game-stage-close'), 'The page script does not wire Close');
+          assert.ok(script.includes('exitFullscreen'), 'Close does not leave full screen');
+          const css = pageCss(html);
+          // Hidden by default, as on a computer, and shown only where the main pointer is a finger.
+          assert.match(css, /\.game-stage-close(?:\[[^\]]*\])?\s*\{[^}]*display:\s*none/, 'Close is not hidden on a computer');
+          assert.match(css, /pointer:\s*coarse\)\s*\{[\s\S]*?\.game-stage-close[^{]*\{[^}]*display:\s*inline-flex/, 'Close does not show on a touch screen');
+          assert.match(css, /orientation:\s*portrait\)[\s\S]*?\.game-stage-close[^{]*\{[^}]*writing-mode:\s*vertical-rl/, 'Close does not turn with the game');
+        });
+      } else {
+        // Scenario: en un celular o una tablet sin teclado, Play queda deshabilitado con un aviso.
+        test(`${path}: without a fine pointer, Play is disabled with a note`, { skip }, () => {
+          const note = html.match(/<p\b[^>]*data-game-play-unavailable[^>]*>([\s\S]*?)<\/p>/);
+          assert.ok(note && hasAttribute(note[0], 'hidden'), 'No hidden note for phones and tablets');
+          assert.equal(stripTags(note[1]), t.playNeedsKeyboard);
+          assert.ok(pageScripts(html).includes('(any-pointer: fine)'), 'The page script does not check for a fine pointer');
+        });
+      }
 
       test(`${path}: the hint over the game is in the page's language and lets clicks through`, { skip }, () => {
         const hint = html.match(/<p\b[^>]*data-game-stage-hint[^>]*>([\s\S]*?)<\/p>/);
@@ -481,6 +522,23 @@ for (const lang of LANGS) {
     ]);
     const game = gameScreen('controls-list').map((item) => item.match(/<span class="key">([\s\S]*?)<\/span>([\s\S]*)/).slice(1).map(stripTags));
     assert.deepEqual(sameKeys(controls.map(([key]) => key), lang), game.map(([key]) => key), 'Different keys');
+    if (lang === 'en') {
+      assert.deepEqual(controls.map(([, action]) => action), game.map(([, action]) => action));
+    } else {
+      const untranslated = controls.filter(([, action], index) => action === game[index][1]).map(([key]) => key);
+      assert.deepEqual(untranslated, [], 'Actions not translated');
+    }
+  });
+
+  // Issue #23. Scenario: los controles táctiles de la página son los de la pantalla Controls del juego en un celular.
+  test(`${path}: the touch controls are the game's touch Controls list, ${lang === 'en' ? 'word for word' : 'translated'}`, { skip }, () => {
+    const controls = [...pageList(html, '<kbd>Stick').matchAll(/<li>\s*<kbd>([\s\S]*?)<\/kbd>([\s\S]*?)<\/li>/g)].map(([, key, action]) => [
+      stripTags(key),
+      stripTags(action).replace(/^:\s*/, ''),
+    ]);
+    const game = gameScreen('controls-touch').map((item) => item.match(/<span class="key">([\s\S]*?)<\/span>([\s\S]*)/).slice(1).map(stripTags));
+    assert.ok(game.length, 'The game has no touch Controls list');
+    assert.deepEqual(sameKeys(controls.map(([key]) => key), lang), game.map(([key]) => key), 'Different controls');
     if (lang === 'en') {
       assert.deepEqual(controls.map(([, action]) => action), game.map(([, action]) => action));
     } else {

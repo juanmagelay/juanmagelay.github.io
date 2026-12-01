@@ -263,14 +263,20 @@ function createMouseTurnInput(page, gameTarget) {
     }
   });
 
+  // D-67b: a swipe on a touch screen adds its movement here too (js/touch.js)
+  function addMovement(movementX, movementY) {
+    turnPixels += movementX;
+    lookPixels += movementY;
+  }
+
   gameTarget.addEventListener("mousemove", (event) => {
     if (page.pointerLockElement === gameTarget) {
-      turnPixels += event.movementX;
-      lookPixels += event.movementY;
+      addMovement(event.movementX, event.movementY);
     }
   });
 
   return {
+    addMovement,
     consumeTurn() {
       const pixels = turnPixels;
       turnPixels = 0;
@@ -305,6 +311,10 @@ function createFireInput(keyTarget, gameTarget) {
     }
   });
   return {
+    // D-67b: the fire button of a touch screen (js/touch.js)
+    press() {
+      pendingShot = true;
+    },
     consumeShot() {
       if (!pendingShot) {
         return false;
@@ -334,6 +344,10 @@ function createReloadInput(keyTarget, gameTarget) {
     event.preventDefault();
   });
   return {
+    // D-67b: the reload button of a touch screen (js/touch.js)
+    press() {
+      pendingReload = true;
+    },
     consumeReload() {
       if (!pendingReload) {
         return false;
@@ -393,28 +407,40 @@ function getLookSlope(player) {
   return Math.tan(player.lookAngle);
 }
 
+// D-67b: the stick of a touch screen at rest (js/touch.js)
+const idleStickAxes = { forward: 0, turn: 0 };
+
+function clampAxis(value) {
+  return Math.min(Math.max(value, -1), 1);
+}
+
 // TDD 6.6: rotate the camera, move along dir and to its side, and slide along
 // walls by axis. D-16c1: the turn speed is the admin setting, in degrees per second.
 // D-40d: returns the distance actually walked, after the collisions, which
-// moves the footstep bob.
-function updatePlayer(player, pressedControls, deltaTime) {
-  const turn = Number(pressedControls.has("turnRight")) - Number(pressedControls.has("turnLeft"));
+// moves the footstep bob. D-67b: the touch stick adds its axes to the keys,
+// from -1 to 1, so half a push walks and turns at half speed.
+function updatePlayer(player, pressedControls, deltaTime, stickAxes = idleStickAxes) {
+  const keyTurn = Number(pressedControls.has("turnRight")) - Number(pressedControls.has("turnLeft"));
+  const turn = clampAxis(keyTurn + stickAxes.turn);
   const rotation = turn * getRotationPerTick(gameSettings.turnSpeed) * deltaTime;
 
   if (rotation !== 0) {
     rotateCamera(player, rotation);
   }
 
-  const forward = Number(pressedControls.has("forward")) - Number(pressedControls.has("backward"));
+  const keyForward = Number(pressedControls.has("forward")) - Number(pressedControls.has("backward"));
+  const forward = clampAxis(keyForward + stickAxes.forward);
   const sideways = Number(pressedControls.has("strafeRight")) - Number(pressedControls.has("strafeLeft"));
 
   // D-12e / TDD 6.6: forward and sideways together are normalized (divided by
-  // their magnitude), so W and D at once are not faster than W alone
+  // their magnitude), so W and D at once are not faster than W alone. D-67b:
+  // only a length over 1 is scaled down; the keys give 1 or more, so they move
+  // as before, and a partial push of the stick keeps its smaller speed.
   const inputLength = Math.sqrt(forward * forward + sideways * sideways);
   if (inputLength === 0) {
     return 0;
   }
-  const step = moveSpeed * deltaTime / inputLength;
+  const step = moveSpeed * deltaTime / Math.max(inputLength, 1);
 
   // The side direction is dir turned 90 degrees to the right, (-dirY, dirX):
   // where plane points (TDD 3.2), with length 1

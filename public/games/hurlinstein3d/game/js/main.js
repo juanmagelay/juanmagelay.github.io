@@ -1,9 +1,13 @@
 // D-16a: the game frame takes the CSS size that fills the window; the canvas
-// inside it stretches to 100% of the frame
-function fitGameFrame(gameFrame) {
-  const size = getGameFrameSize(window.innerWidth, window.innerHeight, screenWidth);
+// inside it stretches to 100% of the frame. D-67a: the layout is the window as
+// the game sees it (js/touch.js). The body attributes tell the CSS to turn the
+// frame and to show the touch controls and the touch Controls list.
+function fitGameFrame(gameFrame, layout) {
+  const size = getGameFrameSize(layout.width, layout.height, screenWidth);
   gameFrame.style.width = `${size.width}px`;
   gameFrame.style.height = `${size.height}px`;
+  document.body.dataset.input = layout.touch ? "touch" : "desktop";
+  document.body.dataset.rotated = String(layout.rotated);
 }
 
 // D-16a / TDD 6.4: a new canvas width creates nothing. The renderer and the
@@ -26,8 +30,10 @@ async function startGame() {
   useWallTextures = gameSettings.useWallTextures;
   useLighting = gameSettings.useLighting;
   // D-16a: the canvas starts with the shape of the window, and H-10c: the
-  // camera plane with the matching length
-  screenWidth = getScreenWidthForWindow(window.innerWidth, window.innerHeight);
+  // camera plane with the matching length. D-67a: a touch screen held upright
+  // gives the shape of the window turned.
+  let viewLayout = getViewLayout(window);
+  screenWidth = getScreenWidthForWindow(viewLayout.width, viewLayout.height);
   setCameraPlaneLength(player, getCameraPlaneLength());
 
   const app = new PIXI.Application();
@@ -54,7 +60,7 @@ async function startGame() {
   app.stage.addChild(gameLayer);
   const gameFrame = document.getElementById("game-frame");
   gameFrame.appendChild(app.canvas);
-  fitGameFrame(gameFrame);
+  fitGameFrame(gameFrame, viewLayout);
   createMenuNavigation(document);
   // D-41b / D-41e: the first click or key opens the audio; the screen buttons
   // tick and click
@@ -166,6 +172,8 @@ async function startGame() {
   const reloadInput = createReloadInput(window, gameFrame);
   // D-36b: the hint that a click on the view captures the mouse
   const mouseHint = createMouseHint(document, gameFrame, document.getElementById("mouse-hint"));
+  // D-67b: the stick, fire and reload of a touch screen feed the same inputs
+  const touchControls = createTouchControls(document, gameFrame, fireInput, reloadInput, mouseTurnInput);
 
   // D-16b: the admin panel is HTML over the game, wired once
   const adminPanel = createAdminPanel(document, player);
@@ -173,6 +181,10 @@ async function startGame() {
   // D-18a / D-20a: the buttons change the state; the ticker syncs the visible
   // screen to it. A new game resets the world, places the enemies and plays.
   function startNewGame() {
+    // D-67a: full screen and landscape on a touch screen, where the browser allows it
+    if (viewLayout.touch) {
+      requestLandscapeFullscreen(document);
+    }
     resetGame();
     placeGameEnemies(player, gameSettings.enemiesPerGame);
     setGameState(gameStatePlaying);
@@ -297,15 +309,19 @@ async function startGame() {
   // D-16a: resizing the window, or entering full screen, refits the game.
   // Registered once; a drag fires many events, so the canvas only changes when
   // the rounded width does. Called once now in case the window changed during init.
+  // D-67a: turning a phone or tablet resizes the window too, and a change of
+  // the main pointer (the device toolbar of Chrome) switches the touch mode.
   const scene = { ceilingAndFloor, hud, damageFlash, shotgun };
   function onWindowResize() {
-    const width = getScreenWidthForWindow(window.innerWidth, window.innerHeight);
+    viewLayout = getViewLayout(window);
+    const width = getScreenWidthForWindow(viewLayout.width, viewLayout.height);
     if (width !== screenWidth) {
       applyScreenWidth(app, scene, width);
     }
-    fitGameFrame(gameFrame);
+    fitGameFrame(gameFrame, viewLayout);
   }
   window.addEventListener("resize", onWindowResize);
+  window.matchMedia(touchScreenQuery).addEventListener("change", onWindowResize);
   onWindowResize();
 
   // The bars follow the player's health and ammo
@@ -342,7 +358,9 @@ async function startGame() {
     }
     // D-20a: the visible screen follows the state
     syncScreenToState();
-    mouseHint.update(gameState === gameStatePlaying);
+    // D-67b: a touch screen has no mouse to capture; its controls show instead
+    mouseHint.update(gameState === gameStatePlaying && !viewLayout.touch);
+    touchControls.update(gameState === gameStatePlaying && viewLayout.touch);
     // D-17b: only playing updates the simulation; the scene stays on its last frame
     if (gameState !== gameStatePlaying) {
       updateHudBars();
@@ -353,7 +371,8 @@ async function startGame() {
     turnPlayerWithMouse(player, mouseTurnPixels);
     lookPlayerWithMouse(player, mouseLookPixels);
     // D-40d: the distance actually walked moves the footstep bob
-    const walked = updatePlayer(player, pressedControls, ticker.deltaTime);
+    // D-67b: plus the touch stick, at rest on a desktop
+    const walked = updatePlayer(player, pressedControls, ticker.deltaTime, touchControls.axes);
     collectMedicalKit(player);
     updateFootstepBob(player, walked, ticker.deltaTime);
     // D-25: enemies left far behind come back near the player's new chunk

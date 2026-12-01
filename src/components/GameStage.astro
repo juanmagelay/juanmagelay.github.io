@@ -1,6 +1,7 @@
 ---
 import { langFromPath, ui } from '../i18n.mjs';
 import Button from './Button.astro';
+import CloseIcon from '../assets/icons/close.svg';
 
 // Play for a game that runs in the browser. Issue #17.
 // Play loads the game in an iframe inside a stage and puts the stage in full screen. Leaving full screen (Esc)
@@ -8,6 +9,9 @@ import Button from './Button.astro';
 // the focus returns to Play. Each Play starts a new game.
 // Without full screen, the stage covers the page and Esc closes it. Without a fine pointer, as on phones and
 // tablets, Play stays disabled with a note.
+// A game with its own touch controls (`touch`) also plays on phones and tablets. There, a Close button over the top
+// center of the game closes it, since there is no Esc and Safari on iPhone has no full screen, and the note under Play
+// says so. The button follows the game when it turns its view on a device held upright.
 // The game is a copy published as it is (public/games/<slug>/game/), from the same origin: no sandbox, so it can
 // capture the mouse, and the stage can listen to its keys.
 interface Props {
@@ -16,24 +20,40 @@ interface Props {
   /** Name of the game, for the iframe title and the analytics event. */
   title: string;
   slug: string;
+  /** The game has its own touch controls, so Play also works on phones and tablets. */
+  touch?: boolean;
 }
 
-const { src, title, slug } = Astro.props;
+const { src, title, slug, touch = false } = Astro.props;
 const t = ui[langFromPath(Astro.url.pathname)];
 const unavailableId = `game-play-unavailable-${slug}`;
 ---
 
-<div class="game-play" data-game-play>
+<div class="game-play" data-game-play data-touch={touch ? '' : undefined}>
   <div class="game-play-actions">
     <Button class="game-play-button" data-game-play-button data-umami-event="game-play" data-umami-event-game={slug}>{t.play}</Button>
     <slot />
   </div>
   <p class="game-play-note" data-game-play-note>{t.playNote}</p>
-  <p class="game-play-note" id={unavailableId} data-game-play-unavailable hidden>{t.playNeedsKeyboard}</p>
+  {
+    touch ? (
+      <p class="game-play-note game-play-note-touch" data-game-play-note-touch>{t.playNoteTouch}</p>
+    ) : (
+      <p class="game-play-note" id={unavailableId} data-game-play-unavailable hidden>{t.playNeedsKeyboard}</p>
+    )
+  }
 
   <div class="game-stage" id="game-stage" hidden>
     <iframe title={title} allow="fullscreen" data-game-src={src}></iframe>
     <p class="game-stage-hint" data-game-stage-hint hidden>{t.playHint}</p>
+    {
+      touch && (
+        <Button class="game-stage-close" variant="quiet" data-game-stage-close>
+          <CloseIcon width="24" height="24" fill="currentColor" aria-hidden="true" />
+          {t.closeGame}
+        </Button>
+      )
+    }
   </div>
 </div>
 
@@ -114,6 +134,69 @@ const unavailableId = `game-play-unavailable-${slug}`;
     display: none;
   }
 
+  /* A game with touch controls, on a phone or a tablet (the main pointer is a finger, as the game checks): the touch
+     note replaces the one about Esc, the hint about the mouse doesn't show and Close does. */
+  .game-play-note-touch {
+    display: none;
+  }
+
+  /* Between the LIFE bars and the minimap, like the Close of the image viewer. Over the game, so it uses the dark
+     colors in both themes. The sizes are logical, so they hold when the button turns with the game. */
+  .game-stage :global(.game-stage-close) {
+    position: absolute;
+    top: var(--space-3);
+    left: 50%;
+    display: none;
+    gap: var(--space-1);
+    min-block-size: 2.75rem;
+    padding-block: 0;
+    padding-inline: var(--space-3) var(--space-5);
+    border-color: var(--color-border-on-dark);
+    background: var(--color-surface-dark);
+    color: var(--color-text-on-dark);
+    transform: translateX(-50%);
+  }
+
+  .game-stage :global(.game-stage-close:hover) {
+    border-color: var(--color-text-on-dark);
+    background: var(--color-surface-dark);
+    color: var(--color-text-on-dark);
+  }
+
+  .game-stage :global(.game-stage-close:focus-visible) {
+    outline-color: var(--color-accent-on-dark);
+  }
+
+  @media (pointer: coarse) {
+    .game-play[data-touch] .game-play-note:not(.game-play-note-touch) {
+      display: none;
+    }
+
+    .game-play[data-touch] .game-play-note-touch {
+      display: block;
+    }
+
+    .game-play[data-touch] .game-stage-hint {
+      display: none;
+    }
+
+    .game-stage :global(.game-stage-close) {
+      display: inline-flex;
+    }
+  }
+
+  /* Held upright, the game turns its view 90 degrees clockwise: the top center of the game is the middle of the
+     right edge of the screen. Vertical writing turns the text the same way, and the X needs no turn. */
+  @media (pointer: coarse) and (orientation: portrait) {
+    .game-stage :global(.game-stage-close) {
+      top: 50%;
+      right: var(--space-3);
+      left: auto;
+      writing-mode: vertical-rl;
+      transform: translateY(-50%);
+    }
+  }
+
   /* Without full screen, the page under the stage doesn't scroll. */
   :global(html.game-stage-open) {
     overflow: hidden;
@@ -123,7 +206,7 @@ const unavailableId = `game-play-unavailable-${slug}`;
 <script>
   const HINT_MS = 3000;
 
-  type FullscreenDocument = Document & { webkitFullscreenElement?: Element | null };
+  type FullscreenDocument = Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => void };
   type FullscreenElement = HTMLElement & { webkitRequestFullscreen?: () => void };
 
   function fullscreenElement() {
@@ -134,26 +217,30 @@ const unavailableId = `game-play-unavailable-${slug}`;
   function setUp(root: HTMLElement) {
     const button = root.querySelector<HTMLButtonElement>('[data-game-play-button]')!;
     const note = root.querySelector<HTMLElement>('[data-game-play-note]')!;
-    const unavailable = root.querySelector<HTMLElement>('[data-game-play-unavailable]')!;
+    const unavailable = root.querySelector<HTMLElement>('[data-game-play-unavailable]');
     const stage = root.querySelector<FullscreenElement>('.game-stage')!;
     const frame = stage.querySelector('iframe')!;
     const hint = stage.querySelector<HTMLElement>('[data-game-stage-hint]')!;
+    const close = stage.querySelector<HTMLButtonElement>('[data-game-stage-close]');
     const src = frame.dataset.gameSrc!;
     let covering = false;
     let hintTimer: number | undefined;
 
     // Phones and tablets without a keyboard: no fine pointer, no Play. It comes back if one connects.
-    const finePointer = matchMedia('(any-pointer: fine)');
-    const updateAvailability = () => {
-      const available = finePointer.matches;
-      button.disabled = !available;
-      note.hidden = !available;
-      unavailable.hidden = available;
-      if (available) button.removeAttribute('aria-describedby');
-      else button.setAttribute('aria-describedby', unavailable.id);
-    };
-    updateAvailability();
-    finePointer.addEventListener('change', updateAvailability);
+    // A game with its own touch controls has no such note: its Play is always available.
+    if (unavailable) {
+      const finePointer = matchMedia('(any-pointer: fine)');
+      const updateAvailability = () => {
+        const available = finePointer.matches;
+        button.disabled = !available;
+        note.hidden = !available;
+        unavailable.hidden = available;
+        if (available) button.removeAttribute('aria-describedby');
+        else button.setAttribute('aria-describedby', unavailable.id);
+      };
+      updateAvailability();
+      finePointer.addEventListener('change', updateAvailability);
+    }
 
     // Everything before requestFullscreen runs in the click: after an await, the browser would refuse it.
     button.addEventListener('click', () => {
@@ -203,6 +290,16 @@ const unavailableId = `game-play-unavailable-${slug}`;
       }
       button.focus();
     }
+
+    // Close, in a game with touch controls: leave full screen, if the stage is in it, and close the game.
+    close?.addEventListener('click', () => {
+      const page = document as FullscreenDocument;
+      if (fullscreenElement()) {
+        if (page.exitFullscreen) Promise.resolve(page.exitFullscreen()).catch(() => {});
+        else page.webkitExitFullscreen?.();
+      }
+      closeGame();
+    });
 
     // In full screen the browser keeps Esc: leaving full screen is the signal to close.
     const onFullscreenChange = () => {

@@ -9,6 +9,7 @@ logo: /games/hurlinstein3d/game/assets/logo/logomark.png
 logoAlt: 'Hurlinstein3D logo: the pixel art head of the mutant enemy.'
 favicon: /games/hurlinstein3d/game/assets/logo/favicon-32.png
 play: /games/hurlinstein3d/game/index.html
+touch: true
 repo: https://github.com/juanmagelay/Hurlinstein3D
 ---
 
@@ -22,7 +23,7 @@ import bloodStain from '../../assets/games/hurlinstein3d/blood-stain.png';
 
 ## About the game
 
-Hurlinstein3D is a first-person game in an infinite dungeon that is generated as you explore it. **To make the boss appear, you have to kill all 20 enemies in the game.** If you kill it, you win; if your life reaches zero, you lose.
+Hurlinstein3D is a first-person game in an infinite dungeon that is generated as you explore it. **To make the boss appear, you have to kill all 20 enemies in the game.** If you kill it, you win; if your life reaches zero, you lose. It plays on a computer, with a keyboard and a mouse, and on phones and tablets, with on-screen controls.
 
 Enemies patrol and chase you when they see you, and they take your life on contact. Each infirmary has a healing kit that gives you back half of your maximum life. **The boss is the same mutant, tinted red and bigger.** It takes five shots and does twice the damage on contact.
 
@@ -41,6 +42,8 @@ When the game ends, win or lose, you see how many enemies you killed, how long y
 
 ## Controls
 
+### Keyboard and mouse
+
 - <kbd>W / Up</kbd>: Move forward
 - <kbd>S / Down</kbd>: Move backward
 - <kbd>A / D</kbd>: Strafe left / right
@@ -52,9 +55,17 @@ When the game ends, win or lose, you see how many enemies you killed, how long y
 - <kbd>M</kbd>: Mute sound
 - <kbd>P</kbd>: Admin panel
 
+### Phones and tablets
+
+- <kbd>Stick up / down</kbd>: Move forward / backward
+- <kbd>Stick left / right</kbd>: Turn
+- <kbd>Swipe the view</kbd>: Turn and look up or down
+- <kbd>Fire button</kbd>: Fire
+- <kbd>Reload button</kbd>: Reload
+
 ## Requirements
 
-A computer with a keyboard. Chrome is the recommended browser. Each time you press Play, the game opens on its main menu, and each game starts in a new world. Sound starts with your first click or key press inside the game, because the browser does not play audio before that. On this page, Esc exits full screen and brings you back here.
+A computer with a keyboard and a mouse or trackpad, or a phone or a tablet. Chrome is the recommended browser. On a phone or a tablet, the game always plays in landscape: if you hold it upright, the image turns 90 degrees. Each time you press Play, the game opens on its main menu, and each game starts in a new world. Sound starts with your first click, key press or tap inside the game, because the browser does not play audio before that. On a computer, Esc exits full screen and brings you back here; on a phone or a tablet, the Close button at the top does.
 
 ## A demo to learn raycasting
 
@@ -66,7 +77,7 @@ The assignment asked us to implement two simulation algorithms. **We chose rayca
 
 Alejo and I shaped the game step by step, with feedback from our professor, Facundo Toufick Saiegh. **We split the work into a minimum scope and a desired one.** The minimum was walking through an infinite procedural dungeon, with collisions and a minimap, in flat colors. The desired scope added combat, enemies that patrol and chase you, a boss that defines victory, textures, lighting, menus with a ranking and an admin panel. Today, Flat colors in the admin panel takes the game back to the minimum: no textures, no lights and enemies as rectangles.
 
-**We worked in user stories based on the technical design document (TDD).** Claude implemented each story, and we validated it, committed it to develop and moved it to main. The game has 432 tests with Node's built-in test runner, and we tested the render by hand.
+**We worked in user stories based on the technical design document (TDD).** Claude implemented each story, and we validated it, committed it to develop and moved it to main. The game has 448 tests with Node's built-in test runner, and we tested the render by hand.
 
 ### Raycasting with DDA
 
@@ -153,6 +164,14 @@ After the six changes, **each room got its own identity and the enemies started 
 - The enemy that sees you warns its neighbors within 8 cells, and they come to investigate.
 - They go around walls and other bodies with a path search limited to 8 cells, and a group stuck in a doorway makes way instead of blocking it.
 - The boss has three phases: full, wounded and desperate. In each one it chases you faster, at 2, 2.5 and 3 cells per second, always slower than you; it roars at each change, and its red tint deepens. The phases are split by its maximum life, so they also scale if you raise its hit points in the admin panel.
+
+### On phones and tablets
+
+**On December 1 we added touch controls to play on phones and tablets.** On the left, an analog stick moves forward and backward and turns, like the arrows: half a push walks and turns at half speed, and a dead zone in the middle keeps a resting thumb from moving the player. Its base appears under your thumb anywhere on the left half of the view. On the right, FIRE fires and RELOAD reloads, and swiping on the rest of the view turns and looks up or down, like the mouse.
+
+**The touch controls feed the same inputs as the keyboard and the mouse.** The stick adds its axes to those of the keys, the buttons trigger the same shot and reload as Space and R, and the swipe adds to the mouse movement, with the sensitivity multiplied by 1.5, because a thumb travels fewer pixels than a mouse for the same turn.
+
+**The game always plays in landscape, without asking you to turn the device.** If you hold it upright, the image turns 90 degrees and takes the height of the screen as its width, so the canvas has the same shape both ways. Each touch is mapped onto the turned image with the inverse rotation. On a phone, the menu and the victory and defeat screens get compact so they fit without scrolling. The admin panel stays on the computer.
 
 **We showed all these changes at the final presentation, on Tuesday, December 1.**
 

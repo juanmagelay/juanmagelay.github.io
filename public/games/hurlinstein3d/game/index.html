@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- D-67a: phones and tablets lay the page out at their own width, unzoomed.
+       A desktop browser ignores this tag. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>Hurlinstein3D</title>
   <!-- D-26: favicon, the logomark from assets/logo/favicon-32.png (the Husk
        Mutant head, CC0) as a data URI, so file:// loads no external file -->
@@ -51,6 +54,15 @@
       background: var(--page-color);
     }
 
+    /* D-67a: on a touch screen a double tap never zooms, the text keeps its
+       size in landscape and a tap draws no gray box. A desktop ignores these. */
+    html {
+      touch-action: manipulation;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     /* D-37a: hidden always wins. Without it a class with display: flex (the
        score form) stayed visible after main.js set hidden on it. */
     [hidden] {
@@ -77,6 +89,125 @@
       display: block;
       width: 100%;
       height: 100%;
+    }
+
+    /* D-67a / TDD 6.5: a touch screen held upright turns the frame 90 degrees
+       around its center, so the game is always landscape. main.js gives the
+       frame the turned size (the window height as its width). */
+    body[data-rotated="true"] #game-frame {
+      transform: translate(-50%, -50%) rotate(90deg);
+    }
+
+    /* D-67b / TDD 2.2: the touch controls, inside the frame so they turn and
+       scale with it. Over the view and under the screens. Sizes follow the
+       frame height (cqh), so a phone and a tablet get thumb sized controls. */
+    .touch-controls {
+      --touch-edge: clamp(14px, 5cqh, 40px);
+      --stick-size: clamp(104px, 34cqh, 168px);
+      --fire-size: clamp(84px, 28cqh, 136px);
+      --reload-size: clamp(60px, 19cqh, 96px);
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    /* the base rests in the lower left corner; js/touch.js moves it under the
+       thumb while it is held. The layer takes the touches, not the base. */
+    .touch-stick {
+      position: absolute;
+      left: calc(var(--touch-edge) + 2cqw);
+      bottom: var(--touch-edge);
+      box-sizing: border-box;
+      width: var(--stick-size);
+      height: var(--stick-size);
+      background: radial-gradient(circle, rgba(11, 13, 17, 0.25) 0 52%, rgba(11, 13, 17, 0.55) 53%);
+      border: 3px solid rgba(107, 117, 135, 0.75);
+      border-radius: 50%;
+      box-shadow: 4px 4px 0 rgba(5, 6, 8, 0.55), inset 0 0 0 2px rgba(5, 6, 8, 0.6);
+      pointer-events: none;
+    }
+
+    .touch-stick-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      box-sizing: border-box;
+      width: 44%;
+      height: 44%;
+      background: linear-gradient(var(--steel-700), var(--steel-800));
+      border: 3px solid;
+      border-color: var(--bevel-raised);
+      border-radius: 50%;
+      box-shadow: 3px 3px 0 var(--steel-950);
+      transform: translate(-50%, -50%);
+    }
+
+    .touch-stick.active {
+      border-color: rgba(245, 183, 0, 0.8);
+    }
+
+    .touch-stick.active .touch-stick-knob {
+      border-color: var(--amber-soft) var(--steel-950) var(--steel-950) var(--amber-soft);
+    }
+
+    .touch-button {
+      position: absolute;
+      bottom: var(--touch-edge);
+      right: var(--touch-edge);
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 0;
+      font: 400 clamp(10px, 3cqh, 13px)/1 var(--font-heavy);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--text-color);
+      text-shadow: 2px 2px 0 var(--steel-950);
+      border: 3px solid;
+      border-radius: 50%;
+      box-shadow: 4px 4px 0 rgba(5, 6, 8, 0.7);
+      touch-action: none;
+    }
+
+    /* the touch lands on the button itself, never on its icon or label */
+    .touch-button > * {
+      pointer-events: none;
+    }
+
+    .touch-button .icon {
+      width: 36%;
+      height: 36%;
+    }
+
+    .touch-fire {
+      width: var(--fire-size);
+      height: var(--fire-size);
+      background: linear-gradient(rgba(200, 30, 30, 0.78), rgba(143, 20, 20, 0.78));
+      border-color: var(--bevel-red);
+    }
+
+    /* up and to the left of fire, where the thumb reaches with a short arc */
+    .touch-reload {
+      right: calc(var(--touch-edge) + var(--fire-size) + 2cqh);
+      bottom: calc(var(--touch-edge) + var(--fire-size) * 0.55);
+      width: var(--reload-size);
+      height: var(--reload-size);
+      color: var(--amber-soft);
+      background: linear-gradient(rgba(44, 50, 61, 0.8), rgba(30, 35, 43, 0.8));
+      border-color: var(--bevel-raised);
+    }
+
+    .touch-button.pressed {
+      border-color: var(--bevel-sunken);
+      box-shadow: 1px 1px 0 rgba(5, 6, 8, 0.7);
+      transform: translate(3px, 3px);
     }
 
     /* D-18a / TDD 2.3.4: the screens are HTML over the canvas, inside #game-frame.
@@ -169,9 +300,13 @@
       cursor: pointer;
     }
 
-    .menu-button:hover {
-      color: var(--amber-soft);
-      background: linear-gradient(#39404c, var(--steel-700));
+    /* D-67c: only a real pointer hovers; on a touch screen the tapped button
+       would keep the hover colors */
+    @media (hover: hover) {
+      .menu-button:hover {
+        color: var(--amber-soft);
+        background: linear-gradient(#39404c, var(--steel-700));
+      }
     }
 
     .menu-button:focus {
@@ -290,6 +425,21 @@
     .controls-list li:last-child {
       padding-bottom: 0;
       border-bottom: none;
+    }
+
+    /* D-67c: Controls lists the keys and the mouse on a desktop, and the touch
+       controls on a touch screen (main.js sets data-input on the body) */
+    body[data-input="touch"] .controls-desktop,
+    body:not([data-input="touch"]) .controls-touch {
+      display: none;
+    }
+
+    .controls-note {
+      max-width: 420px;
+      margin: 0;
+      font: 400 12px/1.35 var(--font-mono);
+      text-align: center;
+      color: var(--muted-color);
     }
 
     .screen-list .key {
@@ -881,6 +1031,142 @@
       margin-top: 16px;
     }
 
+    /* D-67a: the admin panel is a desktop tool (mouse over the top edge or P).
+       On a touch screen its top band would take the touches of the view. */
+    body[data-input="touch"] #admin-hover-zone,
+    body[data-input="touch"] #admin-peek,
+    body[data-input="touch"] #admin-panel {
+      display: none;
+    }
+
+    /* D-67c: a phone in landscape leaves a frame about 350 px tall. There the
+       screens tighten: the menu puts the logo beside its buttons, the end
+       screens put their buttons beside the stats and the lists get smaller.
+       A desktop keeps the screens as they were. */
+    @container (max-height: 560px) {
+      body[data-input="touch"] .screen {
+        gap: 10px;
+        padding: 10px 16px;
+      }
+
+      body[data-input="touch"] #menu-screen {
+        flex-direction: row;
+        gap: 5cqw;
+      }
+
+      body[data-input="touch"] .menu-logo img {
+        height: clamp(110px, 62cqh, 400px);
+        max-width: 54cqw;
+      }
+
+      body[data-input="touch"] .menu-title {
+        font-size: clamp(26px, 10cqh, 60px);
+      }
+
+      body[data-input="touch"] .end-title {
+        font-size: clamp(30px, 12cqh, 108px);
+      }
+
+      body[data-input="touch"] .screen-card {
+        gap: 8px;
+        padding: 12px 20px 14px;
+      }
+
+      body[data-input="touch"] .menu-button {
+        min-width: 200px;
+        padding: 10px 18px;
+        font-size: 13px;
+      }
+
+      body[data-input="touch"] .end-card {
+        display: grid;
+        grid-template-columns: minmax(0, auto) auto;
+        align-items: center;
+        gap: 8px 20px;
+      }
+
+      body[data-input="touch"] .end-card > * {
+        grid-column: 1;
+      }
+
+      body[data-input="touch"] .end-card > .end-actions {
+        grid-column: 2;
+        grid-row: 1 / span 4;
+        margin-top: 0;
+      }
+
+      body[data-input="touch"] .end-stat dd {
+        margin-top: 6px;
+        font-size: 20px;
+      }
+
+      body[data-input="touch"] .score-input {
+        font-size: 18px;
+      }
+
+      body[data-input="touch"] .ranking-list li {
+        padding: 3px 10px;
+      }
+
+      body[data-input="touch"] .screen-list {
+        gap: 4px;
+        font-size: 12px;
+      }
+
+      body[data-input="touch"] .credits-list {
+        gap: 3px;
+        font-size: 11px;
+      }
+
+      body[data-input="touch"] .credits-list .credits-team {
+        font-size: 15px;
+      }
+
+      body[data-input="touch"] .credits-list .credits-assets {
+        margin-top: 4px;
+        padding-top: 6px;
+      }
+    }
+
+    /* D-67c: a phone frame under 400 px (an iPhone in Safari leaves 340). Controls
+       and Credits fit there without scrolling. */
+    @container (max-height: 400px) {
+      body[data-input="touch"] .screen,
+      body[data-input="touch"] .screen-card {
+        gap: 6px;
+      }
+
+      body[data-input="touch"] .menu-title {
+        font-size: clamp(24px, 9cqh, 60px);
+      }
+
+      body[data-input="touch"] .menu-button {
+        padding: 8px 18px;
+      }
+
+      body[data-input="touch"] .screen-list {
+        gap: 3px;
+      }
+
+      body[data-input="touch"] .controls-list li {
+        padding-bottom: 3px;
+      }
+
+      body[data-input="touch"] .controls-note {
+        font-size: 11px;
+      }
+
+      body[data-input="touch"] .credits-list {
+        gap: 2px;
+        font-size: 10px;
+        line-height: 1.2;
+      }
+
+      body[data-input="touch"] .credits-list .credits-team {
+        font-size: 13px;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       #admin-peek,
       #admin-panel {
@@ -893,7 +1179,7 @@
     }
   </style>
 </head>
-<body data-admin="hidden">
+<body data-admin="hidden" data-input="desktop" data-rotated="false">
   <!--
     Icons: Lucide 1.77.0 (lucide.dev), ISC license; chevron-down, chevron-up and x
     come from Feather (MIT). Full license text in assets/icons/LICENSE. To add an
@@ -906,6 +1192,8 @@
     <symbol id="icon-chevron-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6" /></symbol>
     <symbol id="icon-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
     <symbol id="icon-mouse" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7" /><path d="M12 6v4" /></symbol>
+    <symbol id="icon-crosshair" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><line x1="22" x2="18" y1="12" y2="12" /><line x1="6" x2="2" y1="12" y2="12" /><line x1="12" x2="12" y1="6" y2="2" /><line x1="12" x2="12" y1="22" y2="18" /></symbol>
+    <symbol id="icon-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></symbol>
   </svg>
 
   <div id="game-frame">
@@ -913,6 +1201,20 @@
     <div id="mouse-hint" class="game-hint" role="status" hidden>
       <svg class="icon" aria-hidden="true"><use href="#icon-mouse"></use></svg>
       <span><span class="game-hint-key">Click</span> to turn with the mouse</span>
+    </div>
+    <!-- D-67b: shown by js/touch.js while playing on a touch screen -->
+    <div id="touch-controls" class="touch-controls" hidden>
+      <div id="touch-stick" class="touch-stick" aria-hidden="true">
+        <div id="touch-stick-knob" class="touch-stick-knob"></div>
+      </div>
+      <button class="touch-button touch-reload" type="button" data-touch-action="reload" aria-label="Reload">
+        <svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"></use></svg>
+        <span>Reload</span>
+      </button>
+      <button class="touch-button touch-fire" type="button" data-touch-action="fire" aria-label="Fire">
+        <svg class="icon" aria-hidden="true"><use href="#icon-crosshair"></use></svg>
+        <span>Fire</span>
+      </button>
     </div>
     <!-- D-37a: each screen is a title over a raised steel plate (.screen-card).
          The ids main.js and screens.js use are unchanged. -->
@@ -974,7 +1276,7 @@
     <div id="controls-screen" class="screen" hidden>
       <h1 class="menu-title">Controls</h1>
       <div class="screen-card">
-        <ul class="screen-list controls-list">
+        <ul class="screen-list controls-list controls-desktop">
           <li><span class="key">W / Up</span>Move forward</li>
           <li><span class="key">S / Down</span>Move backward</li>
           <li><span class="key">A / D</span>Strafe left / right</li>
@@ -986,6 +1288,15 @@
           <li><span class="key">M</span>Mute sound</li>
           <li><span class="key">P</span>Admin panel</li>
         </ul>
+        <!-- D-67c: the same actions on a touch screen -->
+        <ul class="screen-list controls-list controls-touch">
+          <li><span class="key">Stick up / down</span>Move forward / backward</li>
+          <li><span class="key">Stick left / right</span>Turn</li>
+          <li><span class="key">Swipe the view</span>Turn and look up or down</li>
+          <li><span class="key">Fire button</span>Fire</li>
+          <li><span class="key">Reload button</span>Reload</li>
+        </ul>
+        <p class="controls-note controls-touch">The stick follows your left thumb anywhere on the left half. The game always plays in landscape, however you hold the device.</p>
         <button id="controls-back" class="menu-button" type="button">Back</button>
       </div>
     </div>
@@ -1198,6 +1509,7 @@
   <script src="js/admin.js"></script>
   <script src="js/game-state.js"></script>
   <script src="js/screens.js"></script>
+  <script src="js/touch.js"></script>
   <script src="js/logo-sheet.js"></script>
   <script src="js/ranking.js"></script>
   <script src="js/sound-sheet.js"></script>

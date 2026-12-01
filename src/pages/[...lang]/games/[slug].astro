@@ -41,7 +41,7 @@ const iconWidths = data.icon ? [...new Set([112, 224, 448].map((width) => Math.m
     <PageHead title={data.title} dek={data.description}>
       {
         data.play ? (
-          <GameStage src={data.play} title={data.title} slug={game.slug}>
+          <GameStage src={data.play} title={data.title} slug={game.slug} touch={data.touch}>
             {data.repo && <Button variant="quiet" href={data.repo} data-umami-event="game-code" data-umami-event-game={game.slug}>{t.viewCode}</Button>}
           </GameStage>
         ) : data.playUrl ? (

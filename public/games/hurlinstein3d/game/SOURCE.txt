@@ -1,1 +1,1 @@
-323a921521ba0f38a8ece84078cc0a030eec0239 2026-11-30 D-66a to D-66f: Faster start, healing sound, scaled boss phases and cleanups
+609b6238b47654e4ead37fa0b75249cc5fe40424 2026-12-01 D-67a to D-67d: Touch controls and landscape view on phones and tablets

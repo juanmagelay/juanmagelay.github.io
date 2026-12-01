@@ -14,7 +14,7 @@ import bloodStain from '../../../assets/games/hurlinstein3d/blood-stain.png';
 
 ## Sobre el juego
 
-Hurlinstein3D es un juego en primera persona en una mazmorra infinita, que se genera a medida que la explorás. **Para que aparezca el jefe, tenés que matar a los 20 enemigos de la partida.** Si lo matás, ganás; si tu vida llega a cero, perdés.
+Hurlinstein3D es un juego en primera persona en una mazmorra infinita, que se genera a medida que la explorás. **Para que aparezca el jefe, tenés que matar a los 20 enemigos de la partida.** Si lo matás, ganás; si tu vida llega a cero, perdés. Se juega en computadora, con teclado y mouse, y en celulares y tablets, con controles en pantalla.
 
 Los enemigos patrullan y te persiguen cuando te ven, y te sacan vida por contacto. Cada enfermería tiene un botiquín que te devuelve la mitad de tu vida máxima. **El jefe es el mismo mutante, teñido de rojo y más grande.** Aguanta cinco disparos y por contacto te saca el doble de vida.
 
@@ -33,6 +33,8 @@ Al terminar, ganes o pierdas, ves cuántos enemigos eliminaste, cuánto tiempo j
 
 ## Controles
 
+### Teclado y mouse
+
 - <kbd>W / Flecha arriba</kbd>: Avanzar
 - <kbd>S / Flecha abajo</kbd>: Retroceder
 - <kbd>A / D</kbd>: Moverse de costado, a la izquierda / derecha
@@ -44,9 +46,17 @@ Al terminar, ganes o pierdas, ves cuántos enemigos eliminaste, cuánto tiempo j
 - <kbd>M</kbd>: Silenciar el sonido
 - <kbd>P</kbd>: Panel de admin
 
+### Celulares y tablets
+
+- <kbd>Stick arriba / abajo</kbd>: Avanzar / retroceder
+- <kbd>Stick izquierda / derecha</kbd>: Girar
+- <kbd>Deslizar sobre la vista</kbd>: Girar y mirar arriba o abajo
+- <kbd>Botón FIRE</kbd>: Disparar
+- <kbd>Botón RELOAD</kbd>: Recargar
+
 ## Requisitos
 
-Una computadora con teclado. Chrome es el navegador recomendado. Cada vez que tocás Jugar, el juego abre en su menú principal, y cada partida empieza en un mundo nuevo. El sonido arranca con el primer clic o la primera tecla adentro del juego, porque el navegador no deja reproducir audio antes. En esta página, Esc sale de la pantalla completa y te devuelve acá.
+Una computadora con teclado y mouse o trackpad, o un celular o una tablet. Chrome es el navegador recomendado. En un celular o una tablet, el juego siempre se ve en horizontal: si lo sostenés en vertical, la imagen gira 90 grados. Cada vez que tocás Jugar, el juego abre en su menú principal, y cada partida empieza en un mundo nuevo. El sonido arranca con el primer clic, la primera tecla o el primer toque adentro del juego, porque el navegador no deja reproducir audio antes. En la computadora, Esc sale de la pantalla completa y te devuelve acá; en el celular o la tablet, el botón Cerrar de arriba.
 
 ## Una demo para aprender raycasting
 
@@ -58,7 +68,7 @@ La consigna pedía implementar dos algoritmos de simulación. **Elegimos raycast
 
 Con Alejo le fuimos dando forma al juego, con el feedback del profesor, Facundo Toufick Saiegh. **Dividimos el trabajo en un alcance mínimo y uno deseable.** El mínimo era recorrer una mazmorra procedural infinita, con colisiones y minimapa, en colores planos. El deseable sumaba combate, enemigos que patrullan y te persiguen, un jefe que define la victoria, texturas, iluminación, menús con ranking y un panel de admin. Hoy, Flat colors en el panel de admin vuelve el juego al mínimo: sin texturas, sin luces y con los enemigos como rectángulos.
 
-**Trabajamos por historias de usuario a partir del documento de diseño técnico (TDD).** Claude implementaba cada historia y nosotros la validábamos, la commiteábamos en develop y la pasábamos a main. El juego tiene 432 tests con el runner nativo de Node, y el render lo probamos a mano.
+**Trabajamos por historias de usuario a partir del documento de diseño técnico (TDD).** Claude implementaba cada historia y nosotros la validábamos, la commiteábamos en develop y la pasábamos a main. El juego tiene 448 tests con el runner nativo de Node, y el render lo probamos a mano.
 
 ### Raycasting con DDA
 
@@ -145,6 +155,14 @@ Después de los seis cambios, **cada sala pasó a tener su identidad y los enemi
 - El enemigo que te ve avisa a sus vecinos a 8 celdas o menos, que vienen a investigar.
 - Rodean paredes y otros cuerpos con una búsqueda de camino acotada a 8 celdas, y un grupo trabado en una puerta se acomoda en lugar de bloquearla.
 - El jefe tiene tres fases: plena, herida y desesperada. En cada una te persigue más rápido, a 2, 2,5 y 3 celdas por segundo, siempre más lento que vos; ruge en cada cambio y su tinte rojo se intensifica. Las fases se reparten según su vida máxima, así que también escalan si le subís los puntos de vida en el panel de admin.
+
+### En celulares y tablets
+
+**El 1 de diciembre sumamos controles táctiles para jugar en celulares y tablets.** A la izquierda, un stick analógico avanza, retrocede y gira como las flechas: medio recorrido mueve y gira a media velocidad, y una zona muerta en el centro evita que el pulgar en reposo mueva al jugador. Su base aparece bajo el pulgar en cualquier punto de la mitad izquierda de la vista. A la derecha, FIRE dispara y RELOAD recarga, y deslizar el dedo sobre el resto de la vista gira y mira arriba o abajo, como el mouse.
+
+**Los controles táctiles alimentan las mismas entradas que el teclado y el mouse.** El stick suma sus ejes a los de las teclas, los botones cargan el mismo disparo y la misma recarga que Espacio y R, y el deslizamiento se suma al movimiento del mouse, con la sensibilidad multiplicada por 1,5, porque el pulgar recorre menos píxeles que el mouse para el mismo giro.
+
+**El juego siempre se ve en horizontal, sin pedir que gires el dispositivo.** Si lo sostenés en vertical, la imagen gira 90 grados y toma como ancho el alto de la pantalla, así el canvas tiene la misma forma en las dos posiciones. Cada toque se lleva a la imagen girada con la rotación inversa. En un celular, el menú y las pantallas de victoria y derrota se compactan para entrar sin scroll. El panel de admin queda solo para la computadora.
 
 **Con todos estos cambios hicimos la presentación final, el martes 1 de diciembre.**
 

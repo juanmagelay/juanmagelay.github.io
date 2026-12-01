@@ -195,14 +195,25 @@ function warnAudio(message, error) {
   }
 }
 
-// D-41b / TDD 6.4: the first click or key opens the audio, once
+// D-41b / TDD 6.4: the first click or key opens the audio, once. D-67a: a
+// browser only lets a touch start the audio when the finger lifts, so a touch
+// waits for its pointerup; a mouse still starts it on pointerdown.
+function isAudioGesture(event) {
+  return event.type !== "pointerdown" || event.pointerType === "mouse";
+}
+
 function initAudio(target, page) {
-  function onFirstGesture() {
+  function onFirstGesture(event) {
+    if (!isAudioGesture(event)) {
+      return;
+    }
     target.removeEventListener("pointerdown", onFirstGesture);
+    target.removeEventListener("pointerup", onFirstGesture);
     target.removeEventListener("keydown", onFirstGesture);
     startAudio(page);
   }
   target.addEventListener("pointerdown", onFirstGesture);
+  target.addEventListener("pointerup", onFirstGesture);
   target.addEventListener("keydown", onFirstGesture);
 }
 
