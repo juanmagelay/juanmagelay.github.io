@@ -1,1 +1,0 @@
-609b6238b47654e4ead37fa0b75249cc5fe40424 2026-12-01 D-67a to D-67d: Touch controls and landscape view on phones and tablets

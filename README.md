@@ -4,7 +4,7 @@ Source code of my portfolio site: https://juanmagelay.github.io
 
 ## Status
 
-Pre-launch. A game UX analysis of Warcraft III: Reign of Chaos, in three parts, is live in English, Spanish and Portuguese. Hurlinstein3D, a game from my degree, is playable at /games/hurlinstein3d/. Escape de la Naranja, my horror game on Roblox, has its page at /games/escape-de-la-naranja/. The first case study, the business plan for El Diablo y Florentino, is at /case-studies/el-diablo-y-florentino/.
+Pre-launch. A game UX analysis of Warcraft III: Reign of Chaos, in three parts, is live in English, Spanish and Portuguese. Hurlinstein3D, a game from my degree, has its page at /games/hurlinstein3d/ and plays on its own site, https://juanmagelay.github.io/Hurlinstein3D/. Escape de la Naranja, my horror game on Roblox, has its page at /games/escape-de-la-naranja/. The first case study, the business plan for El Diablo y Florentino, is at /case-studies/el-diablo-y-florentino/.
 
 ## My role
 
@@ -48,7 +48,7 @@ src/content/games/         game pages, one MDX file each, published at /games/<f
 src/content/case-studies/  case studies, one MDX file each, published at /case-studies/<file name>/ (es/ and pt/ for translations)
 src/pages/[...lang]/       the /case-studies, /writing and /games lists and each case, post and game page, per language
 src/lib/                   first-figure.mjs: each post's or case's first image for its thumbnail; case-studies.ts, posts.ts and games.ts: cases, posts and games per language
-public/games/<slug>/game/  the copy of each game that runs in the browser, published as it is (see Update a game)
+public/games/<slug>/       the logo and favicon of each game page; each game publishes itself from its own repo
 src/assets/games/          images, optimized at build time
 src/assets/case-studies/   images of each case study, one folder per case, optimized at build time
 src/assets/icons/          icons from Material Symbols Rounded and their license
@@ -60,24 +60,6 @@ integrations/              build guard
 tests/                     checks for the built site (npm test)
 .github/workflows/         deploy to GitHub Pages
 ```
-
-## Update a game
-
-Each game that runs in the browser is a copy of its own repo, made from this repo. The two repos are never connected: no Actions, tokens, deploy keys, secrets or submodules. The copy is published as it is, without passing through Astro, and is never edited here: a change goes to the game's repo first.
-
-1. Check the game on its `main` branch.
-2. Copy it from `main` as committed, not from the working folder. From the root of this repo:
-
-   ```sh
-   SRC="<local-path-to-Hurlinstein3D>"
-   DEST=public/games/hurlinstein3d
-   rm -rf "$DEST/game" && mkdir -p "$DEST/game"
-   git -C "$SRC" archive main index.html lib js assets | tar -x -C "$DEST/game"
-   git -C "$SRC" log -1 --format="%H %cs %s" main > "$DEST/game/SOURCE.txt"
-   ```
-
-   Deleting `game/` first makes files removed from the game disappear here too.
-3. Run `npm run build` and `npm test` (they check that the build publishes the copy without changing a byte), try it with `npm run preview`, and commit.
 
 ## Licenses
 

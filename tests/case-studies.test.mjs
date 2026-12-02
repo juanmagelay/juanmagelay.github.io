@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { assertBuilt, checkCanonical, findDashes, isGameCopy, isRedirect, pathForFile } from './site-checks.mjs';
+import { assertBuilt, checkCanonical, findDashes, isRedirect, pathForFile } from './site-checks.mjs';
 import { CASE_STUDY_TAGS, LANGS, langFromPath, localizePath, ui } from '../src/i18n.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -410,7 +410,7 @@ function htmlFiles(dir) {
   });
 }
 
-const built = existsSync(dist) ? htmlFiles(dist).filter((file) => !isGameCopy(relative(dist, file))) : [];
+const built = existsSync(dist) ? htmlFiles(dist) : [];
 
 for (const file of built) {
   const html = readFileSync(file, 'utf8');

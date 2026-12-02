@@ -127,14 +127,8 @@ export const ui = {
     },
     gamesTitle: 'Games',
     gamesIntro: "Games I've made and how each one works.",
-    // The Play button of a game page, the notes under it and the hint over the game. Issue #17.
+    // The Play button of a game page. Issue #17.
     play: 'Play',
-    playNote: 'Opens in full screen. Esc brings you back here.',
-    playNeedsKeyboard: 'To play, you need a computer with a keyboard and a mouse or trackpad.',
-    playHint: 'Click to capture the mouse, Esc to exit',
-    // A game with touch controls, on a phone or a tablet: the Close button over the game closes it.
-    playNoteTouch: 'Opens in full screen. The Close button at the top brings you back here.',
-    closeGame: 'Close',
     viewCode: 'View the code',
     game: { name: 'Game', developer: 'Developer', released: 'Released', genre: 'Genre', platform: 'Platform', engine: 'Engine' },
     notFound: {
@@ -188,11 +182,6 @@ export const ui = {
     gamesTitle: 'Juegos',
     gamesIntro: 'Juegos que hice y cómo funciona cada uno.',
     play: 'Jugar',
-    playNote: 'Se abre en pantalla completa. Esc te trae de vuelta acá.',
-    playNeedsKeyboard: 'Para jugar necesitás una computadora con teclado y mouse o trackpad.',
-    playHint: 'Clic para capturar el mouse, Esc para salir',
-    playNoteTouch: 'Se abre en pantalla completa. El botón Cerrar de arriba te trae de vuelta acá.',
-    closeGame: 'Cerrar',
     viewCode: 'Ver el código',
     game: { name: 'Juego', developer: 'Desarrolladora', released: 'Lanzamiento', genre: 'Género', platform: 'Plataforma', engine: 'Motor' },
     notFound: {
@@ -245,11 +234,6 @@ export const ui = {
     gamesTitle: 'Jogos',
     gamesIntro: 'Jogos que fiz e como cada um funciona.',
     play: 'Jogar',
-    playNote: 'Abre em tela cheia. Esc traz você de volta para cá.',
-    playNeedsKeyboard: 'Para jogar, você precisa de um computador com teclado e mouse ou trackpad.',
-    playHint: 'Clique para capturar o mouse, Esc para sair',
-    playNoteTouch: 'Abre em tela cheia. O botão Fechar no alto traz você de volta para cá.',
-    closeGame: 'Fechar',
     viewCode: 'Ver o código',
     game: { name: 'Jogo', developer: 'Desenvolvedora', released: 'Lançamento', genre: 'Gênero', platform: 'Plataforma', engine: 'Motor' },
     notFound: {

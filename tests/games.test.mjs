@@ -1,4 +1,4 @@
-// Games: the /games/ list, each game's page in three languages and the copy of each game. Issue #17.
+// Games: the /games/ list and each game's page in three languages, with Play as a link to the game. Issues #17 and #23.
 // The checks on dist/ need npm run build first. The texts of each page are approved by the PO.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,8 +6,10 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { inflateSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { assertBuilt, isGameCopy, isRedirect, pathForFile } from './site-checks.mjs';
+import { assertBuilt, checkAnalytics, isRedirect, pathForFile } from './site-checks.mjs';
 import { LANGS, langFromPath, localizePath, ui } from '../src/i18n.mjs';
+import { site } from '../src/site.config.mjs';
+import config from '../astro.config.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const dist = join(root, 'dist');
@@ -26,7 +28,6 @@ const attribute = (tag, name) => {
   const value = tag?.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
   return value === undefined ? undefined : decode(value);
 };
-const hasAttribute = (tag, name) => new RegExp(`\\s${name}(?:=|\\s|>|$)`).test(tag);
 // /_astro/screenshot.BFPWiNA9_1O08HH.webp -> screenshot: the source file, whatever the size or format.
 const stem = (src) => (src ?? '').split('/').pop().split('.')[0];
 
@@ -80,16 +81,12 @@ test('every game has a Spanish and a Portuguese version', () => {
   assert.deepEqual(missing, []);
 });
 
-// The game keeps its admin settings under this key. The site never touches it.
+// The game keeps its admin settings under this key. It runs on this same domain, so it shares localStorage with the
+// site, and the site never touches it.
 test('the site never uses the localStorage key of Hurlinstein3D', () => {
   const sources = files(join(root, 'src')).filter((path) => /\.(astro|ts|mjs|js|mdx)$/.test(path));
   const users = sources.filter((path) => readFileSync(join(root, 'src', path), 'utf8').includes('hurlinstein3d.settings'));
   assert.deepEqual(users, []);
-});
-
-test('the game copy rule only covers the copy', () => {
-  assert.equal(isGameCopy('games/hurlinstein3d/game/js/main.js'), true);
-  assert.equal(isGameCopy('games/hurlinstein3d/index.html'), false);
 });
 
 test('the site is built', () => {
@@ -98,30 +95,27 @@ test('the site is built', () => {
 
 const built = existsSync(dist);
 
+// The rel of Play: a game on this same domain keeps the referrer, one on another site does not. Issue #23.
+const playRel = (url) => (new URL(url).origin === new URL(config.site).origin ? 'noopener' : 'noopener noreferrer');
+
 for (const name of originals) {
   const slug = name.replace(/\.mdx?$/, '');
   const data = frontmatter(join(gamesDir, name));
-  const copy = join(root, 'public/games', slug, 'game');
 
-  if (data.play) {
-    // Scenario: el juego se publica tal cual está en su repo.
-    test(`${slug}: the copy has its source commit and every file its page uses`, () => {
-      assert.ok(existsSync(join(copy, 'index.html')), `No index.html in public/games/${slug}/game/`);
-      const source = existsSync(join(copy, 'SOURCE.txt')) ? readFileSync(join(copy, 'SOURCE.txt'), 'utf8') : '';
-      assert.match(source, /^[0-9a-f]{40} \d{4}-\d{2}-\d{2} \S.*\n?$/, 'SOURCE.txt is not "<commit> <date> <subject>"');
-      for (const field of ['play', 'logo', 'favicon']) {
-        if (!data[field]) continue;
-        assert.ok(data[field].startsWith(`/games/${slug}/game/`), `${field} is outside the copy: ${data[field]}`);
-        assert.ok(existsSync(join(root, 'public', data[field])), `${field} not found: public${data[field]}`);
-      }
-    });
+  // Issue #23. Scenario: el portfolio ya no aloja una copia del juego.
+  test(`${slug}: the site hosts no copy of the game`, () => {
+    assert.ok(!existsSync(join(root, 'public/games', slug, 'game')), `public/games/${slug}/game/ still exists`);
+  });
 
-    test(`${slug}: the build publishes the copy without changing a byte`, { skip: !built }, () => {
-      const published = join(dist, 'games', slug, 'game');
-      assert.ok(existsSync(published), `No copy in dist/games/${slug}/game/`);
-      assert.deepEqual(files(published), files(copy), 'The published copy has other files');
-      const changed = files(copy).filter((path) => !readFileSync(join(copy, path)).equals(readFileSync(join(published, path))));
-      assert.deepEqual(changed, []);
+  test(`${slug}: the build publishes no copy of the game`, { skip: !built }, () => {
+    assert.ok(!existsSync(join(dist, 'games', slug, 'game')), `dist/games/${slug}/game/ still exists`);
+  });
+
+  for (const field of ['logo', 'favicon']) {
+    if (!data[field]) continue;
+    test(`${slug}: the ${field} is a file of this site, in public/games/${slug}/`, () => {
+      assert.ok(data[field].startsWith(`/games/${slug}/`), `${field} is outside public/games/${slug}/: ${data[field]}`);
+      assert.ok(existsSync(join(root, 'public', data[field])), `${field} not found: public${data[field]}`);
     });
   }
 }
@@ -264,88 +258,6 @@ for (const lang of LANGS) {
       });
     }
 
-    if (data.play) {
-      // Scenario: Play se ve sin scrollear, como acción principal.
-      test(`${path}: Play is a real button under the title, before the screenshot`, { skip }, () => {
-        const button = page.head.match(/<button\b[^>]*data-game-play-button[^>]*>([\s\S]*?)<\/button>/);
-        assert.ok(button, 'Play is not a button in the page head');
-        assert.match(button[0], /class="[^"]*\bbutton\b[^"]*\bgame-play-button\b/);
-        assert.equal(stripTags(button[1]), t.play);
-        assert.equal(attribute(button[0], 'data-umami-event'), 'game-play');
-        assert.ok(html.indexOf(button[0]) < html.indexOf('<figure'), 'Play comes after the screenshot');
-      });
-
-      // Scenario: Play abre el juego en esta misma página, en pantalla completa.
-      test(`${path}: the game waits in a hidden stage, in an iframe with no src and no sandbox`, { skip }, () => {
-        const stage = html.match(/<div\b[^>]*id="game-stage"[^>]*>/)?.[0];
-        assert.ok(stage && hasAttribute(stage, 'hidden'), 'No hidden #game-stage');
-        const frames = [...html.matchAll(/<iframe\b[^>]*>/g)].map(([tag]) => tag);
-        assert.equal(frames.length, 1, 'Expected one iframe');
-        const [frame] = frames;
-        assert.ok(html.indexOf(frame) > html.indexOf(stage), 'The iframe is not in the stage');
-        assert.ok(!hasAttribute(frame, 'src'), 'The iframe loads the game before Play');
-        assert.ok(!hasAttribute(frame, 'sandbox'), 'A sandbox blocks the mouse capture');
-        assert.equal(attribute(frame, 'title'), page.title);
-        assert.equal(attribute(frame, 'allow'), 'fullscreen');
-        assert.equal(attribute(frame, 'data-game-src'), data.play);
-        assert.ok(existsSync(join(dist, data.play)), `The game is not in the build: ${data.play}`);
-      });
-
-      // Scenario: Play abre el juego en pantalla completa; Escape vuelve a esta página con una partida nueva cada vez.
-      test(`${path}: the script opens the stage in full screen and closes the game when full screen ends`, { skip }, () => {
-        const script = pageScripts(html);
-        for (const piece of ['requestFullscreen', 'webkitRequestFullscreen', 'fullscreenchange', 'webkitfullscreenchange', 'about:blank', 'Escape']) {
-          assert.ok(script.includes(piece), `The page script has no ${piece}`);
-        }
-        assert.ok(!script.includes('localStorage'), 'The page script uses localStorage');
-      });
-
-      if (data.touch === 'true') {
-        // Issue #23. Scenario: en un celular o una tablet, Play abre un juego con controles táctiles.
-        test(`${path}: a game with touch controls keeps Play on phones and tablets, with the note about Close`, { skip }, () => {
-          assert.ok(!/<p\b[^>]*data-game-play-unavailable/.test(html), 'The page still has the note that asks for a keyboard');
-          const button = page.head.match(/<button\b[^>]*data-game-play-button[^>]*>/)?.[0];
-          assert.ok(button && !hasAttribute(button, 'disabled'), 'Play is disabled');
-          const note = html.match(/<p\b[^>]*data-game-play-note-touch[^>]*>([\s\S]*?)<\/p>/);
-          assert.ok(note, 'No note for phones and tablets under Play');
-          assert.equal(stripTags(note[1]), t.playNoteTouch);
-          assert.match(pageCss(html), /@media\s*\(pointer:\s*coarse\)/, 'No styles for a screen whose main pointer is a finger');
-        });
-
-        // Issue #23. Scenario: Cerrar, sobre el juego, lo cierra y te devuelve a la página.
-        test(`${path}: a Close button over the game, in the page's language, leaves full screen and closes it`, { skip }, () => {
-          const stage = html.slice(html.search(/<div\b[^>]*id="game-stage"/));
-          const close = stage.match(/<button\b[^>]*data-game-stage-close[^>]*>([\s\S]*?)<\/button>/);
-          assert.ok(close, 'No Close button in the stage');
-          assert.match(close[0], /class="[^"]*\bbutton\b[^"]*\bgame-stage-close\b/);
-          assert.equal(stripTags(close[1]), t.closeGame);
-          const script = pageScripts(html);
-          assert.ok(script.includes('data-game-stage-close'), 'The page script does not wire Close');
-          assert.ok(script.includes('exitFullscreen'), 'Close does not leave full screen');
-          const css = pageCss(html);
-          // Hidden by default, as on a computer, and shown only where the main pointer is a finger.
-          assert.match(css, /\.game-stage-close(?:\[[^\]]*\])?\s*\{[^}]*display:\s*none/, 'Close is not hidden on a computer');
-          assert.match(css, /pointer:\s*coarse\)\s*\{[\s\S]*?\.game-stage-close[^{]*\{[^}]*display:\s*inline-flex/, 'Close does not show on a touch screen');
-          assert.match(css, /orientation:\s*portrait\)[\s\S]*?\.game-stage-close[^{]*\{[^}]*writing-mode:\s*vertical-rl/, 'Close does not turn with the game');
-        });
-      } else {
-        // Scenario: en un celular o una tablet sin teclado, Play queda deshabilitado con un aviso.
-        test(`${path}: without a fine pointer, Play is disabled with a note`, { skip }, () => {
-          const note = html.match(/<p\b[^>]*data-game-play-unavailable[^>]*>([\s\S]*?)<\/p>/);
-          assert.ok(note && hasAttribute(note[0], 'hidden'), 'No hidden note for phones and tablets');
-          assert.equal(stripTags(note[1]), t.playNeedsKeyboard);
-          assert.ok(pageScripts(html).includes('(any-pointer: fine)'), 'The page script does not check for a fine pointer');
-        });
-      }
-
-      test(`${path}: the hint over the game is in the page's language and lets clicks through`, { skip }, () => {
-        const hint = html.match(/<p\b[^>]*data-game-stage-hint[^>]*>([\s\S]*?)<\/p>/);
-        assert.ok(hint && hasAttribute(hint[0], 'hidden'), 'No hidden hint');
-        assert.equal(stripTags(hint[1]), t.playHint);
-        assert.match(pageCss(html), /\.game-stage-hint(?:\[[^\]]*\])?\s*\{[^}]*pointer-events:\s*none/);
-      });
-    }
-
     if (data.playUrl) {
       // Issue #19. Scenario: Play abre el juego en su plataforma, en otra pestaña, sin pantalla completa.
       test(`${path}: Play is a link under the title that opens the game on its platform in a new tab`, { skip }, () => {
@@ -354,8 +266,9 @@ for (const lang of LANGS) {
         assert.match(link[0], /class="[^"]*\bbutton\b/);
         assert.equal(attribute(link[0], 'href'), data.playUrl);
         assert.equal(attribute(link[0], 'target'), '_blank');
-        assert.equal(attribute(link[0], 'rel'), 'noopener noreferrer');
+        assert.equal(attribute(link[0], 'rel'), playRel(data.playUrl));
         assert.equal(attribute(link[0], 'data-umami-event'), 'game-play');
+        assert.equal(attribute(link[0], 'data-umami-event-game'), slug);
         assert.ok(html.indexOf(link[0]) < html.indexOf('<figure'), 'Play comes after the main image');
         assert.ok(!html.includes('id="game-stage"') && !/<iframe\b/.test(html), 'The page loads a stage for the game');
       });
@@ -416,7 +329,7 @@ function htmlFiles(dir) {
   });
 }
 
-const pages = built ? htmlFiles(dist).filter((file) => !isGameCopy(relative(dist, file))) : [];
+const pages = built ? htmlFiles(dist) : [];
 
 for (const file of pages) {
   const html = readFileSync(file, 'utf8');
@@ -434,6 +347,30 @@ for (const file of pages) {
     assert.match(attributes, /\sdata-umami-event="nav-games"/);
     const expected = path === games ? 'page' : path.startsWith(games) ? 'true' : undefined;
     assert.equal(attributes.match(/\saria-current="([^"]*)"/)?.[1], expected);
+  });
+}
+
+// Issue #23: Hurlinstein3D publishes itself from its own repo. Play opens it there, in a new tab, with the campaign
+// in the URL, and the site's Umami counts the click.
+const HURLINSTEIN_PLAY = 'https://juanmagelay.github.io/Hurlinstein3D/?utm_source=portfolio&utm_medium=referral';
+
+for (const lang of LANGS) {
+  const path = localizePath('/games/hurlinstein3d/', lang);
+  const html = readBuilt(path);
+
+  // Scenario: Jugar abre el juego en otra pestaña, con el utm, y Umami cuenta el clic.
+  test(`${path}: Play opens Hurlinstein3D on its own site in a new tab, with the utm, and sends game-play to Umami`, { skip: !html }, () => {
+    const link = gameParts(html).head.match(/<a\b[^>]*class="[^"]*\bgame-link-button\b[^"]*"[^>]*>([\s\S]*?)<\/a>/);
+    assert.ok(link, 'No Play link in the page head');
+    assert.equal(stripTags(link[1]), ui[lang].play);
+    assert.equal(attribute(link[0], 'href'), HURLINSTEIN_PLAY);
+    assert.equal(attribute(link[0], 'target'), '_blank');
+    assert.equal(attribute(link[0], 'rel'), 'noopener');
+    assert.equal(attribute(link[0], 'data-umami-event'), 'game-play');
+    assert.equal(attribute(link[0], 'data-umami-event-game'), 'hurlinstein3d');
+    assert.ok(!/<button\b[^>]*data-game-play-button/.test(html), 'The page still has the Play button of the copy');
+    assert.ok(!/data-game-src|requestFullscreen/.test(html + pageScripts(html)), 'The page still loads the game stage');
+    assert.deepEqual(checkAnalytics(html, { websiteId: site.umamiWebsiteId, domain: new URL(config.site).hostname }), []);
   });
 }
 
@@ -513,66 +450,46 @@ for (const lang of LANGS) {
     }
   });
 
-  // Scenario: los controles de la página son los de la pantalla Controls del juego, traducidos en español y portugués.
-  test(`${path}: the controls are the game's Controls screen, ${lang === 'en' ? 'word for word' : 'translated'}`, { skip }, () => {
-    const list = pageList(html, '<kbd>');
-    const controls = [...list.matchAll(/<li>\s*<kbd>([\s\S]*?)<\/kbd>([\s\S]*?)<\/li>/g)].map(([, key, action]) => [
-      stripTags(key),
-      stripTags(action).replace(/^:\s*/, ''),
-    ]);
-    const game = gameScreen('controls-list').map((item) => item.match(/<span class="key">([\s\S]*?)<\/span>([\s\S]*)/).slice(1).map(stripTags));
-    assert.deepEqual(sameKeys(controls.map(([key]) => key), lang), game.map(([key]) => key), 'Different keys');
-    if (lang === 'en') {
-      assert.deepEqual(controls.map(([, action]) => action), game.map(([, action]) => action));
-    } else {
-      const untranslated = controls.filter(([, action], index) => action === game[index][1]).map(([key]) => key);
+  // The English page is the reference: its controls and credits were copied from the game's Controls and Credits
+  // screens. The game no longer lives in this repo (issue #23), so a change in the game is copied here by hand.
+  // Scenario: los controles de la página tienen cada tecla con su acción, traducidos en español y portugués.
+  for (const [kind, marker] of [['controls', '<kbd>'], ['touch controls', '<kbd>Stick']]) {
+    test(`${path}: the ${kind} ${lang === 'en' ? 'list each key with its action' : 'are the English ones, translated'}`, { skip }, () => {
+      const controls = pageControls(html, marker);
+      assert.ok(controls.length, `No ${kind} list`);
+      assert.deepEqual(controls.filter(([key, action]) => !key || !action), [], 'A control without its key or action');
+      if (lang === 'en') return;
+      const english = pageControls(original, marker);
+      assert.deepEqual(sameKeys(controls.map(([key]) => key), lang), english.map(([key]) => key), 'Different keys');
+      const untranslated = controls.filter(([, action], index) => action === english[index][1]).map(([key]) => key);
       assert.deepEqual(untranslated, [], 'Actions not translated');
-    }
-  });
+    });
+  }
 
-  // Issue #23. Scenario: los controles táctiles de la página son los de la pantalla Controls del juego en un celular.
-  test(`${path}: the touch controls are the game's touch Controls list, ${lang === 'en' ? 'word for word' : 'translated'}`, { skip }, () => {
-    const controls = [...pageList(html, '<kbd>Stick').matchAll(/<li>\s*<kbd>([\s\S]*?)<\/kbd>([\s\S]*?)<\/li>/g)].map(([, key, action]) => [
-      stripTags(key),
-      stripTags(action).replace(/^:\s*/, ''),
-    ]);
-    const game = gameScreen('controls-touch').map((item) => item.match(/<span class="key">([\s\S]*?)<\/span>([\s\S]*)/).slice(1).map(stripTags));
-    assert.ok(game.length, 'The game has no touch Controls list');
-    assert.deepEqual(sameKeys(controls.map(([key]) => key), lang), game.map(([key]) => key), 'Different controls');
-    if (lang === 'en') {
-      assert.deepEqual(controls.map(([, action]) => action), game.map(([, action]) => action));
-    } else {
-      const untranslated = controls.filter(([, action], index) => action === game[index][1]).map(([key]) => key);
-      assert.deepEqual(untranslated, [], 'Actions not translated');
-    }
-  });
-
-  // Scenario: los créditos de la página son los de la pantalla Credits del juego.
-  test(`${path}: the credits are the game's Credits screen, word for word`, { skip }, () => {
-    const credits = [...pageList(html, 'Universidad Nacional de Hurlingham').matchAll(/<li>([\s\S]*?)<\/li>/g)].map(([, item]) => stripTags(item));
-    assert.deepEqual(credits, gameScreen('credits-list').map(stripTags));
+  // Scenario: los créditos son los mismos en los tres idiomas, palabra por palabra.
+  test(`${path}: the credits ${lang === 'en' ? 'list the people, the course and every asset' : 'are the English ones, word for word'}`, { skip }, () => {
+    const credits = pageCredits(html);
+    assert.ok(credits.length, 'No credits list');
+    if (lang !== 'en') assert.deepEqual(credits, pageCredits(original));
   });
 }
+
+// The [key, action] pairs of the first controls list that contains a piece of text.
+const pageControls = (html, text) =>
+  [...pageList(html, text).matchAll(/<li>\s*<kbd>([\s\S]*?)<\/kbd>([\s\S]*?)<\/li>/g)].map(([, key, action]) => [
+    stripTags(key),
+    stripTags(action).replace(/^:\s*/, ''),
+  ]);
+
+// The items of the credits list.
+const pageCredits = (html) =>
+  [...pageList(html, 'Universidad Nacional de Hurlingham').matchAll(/<li>([\s\S]*?)<\/li>/g)].map(([, item]) => stripTags(item));
 
 // The first <ul> in the body of a built page that contains a piece of text.
 function pageList(html, text) {
   const body = html.slice(html.indexOf('class="prose"'), html.indexOf('</article>'));
   return [...body.matchAll(/<ul\b[^>]*>([\s\S]*?)<\/ul>/g)].map(([, list]) => list).find((list) => list.includes(text)) ?? '';
 }
-
-// The items of a list on one of the game's screens, as published in its copy.
-function gameScreen(listClass) {
-  const game = readFileSync(join(root, 'public/games', HURLINSTEIN, 'game/index.html'), 'utf8');
-  const list = game.match(new RegExp(`<ul class="[^"]*\\b${listClass}\\b[^"]*">([\\s\\S]*?)</ul>`))?.[1] ?? '';
-  return [...list.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map(([, item]) => item);
-}
-
-// Scenario: la copia no redistribuye el pack UI BARS, porque su licencia no lo permite.
-test('the copy of Hurlinstein3D does not redistribute the UI BARS pack', () => {
-  const folder = join(root, 'public/games', HURLINSTEIN, 'game/assets/ui-bars');
-  const images = existsSync(folder) ? files(folder).filter((path) => !/\.md$/i.test(path)) : [];
-  assert.deepEqual(images, []);
-});
 
 // Issue #19: Escape de la Naranja shows the five cards of its story in a grid, under the section that tells it.
 const ESCAPE = 'escape-de-la-naranja';

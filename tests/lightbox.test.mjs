@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { assertBuilt, isGameCopy, isRedirect, pathForFile } from './site-checks.mjs';
+import { assertBuilt, isRedirect, pathForFile } from './site-checks.mjs';
 import { langFromPath, ui } from '../src/i18n.mjs';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -38,7 +38,6 @@ test('the site is built', () => {
 
 const pages = existsSync(dist)
   ? htmlFiles(dist)
-      .filter((file) => !isGameCopy(relative(dist, file)))
       .map((file) => ({ path: pathForFile(relative(dist, file)), html: readFileSync(file, 'utf8') }))
       .filter((page) => !isRedirect(page.html))
   : [];

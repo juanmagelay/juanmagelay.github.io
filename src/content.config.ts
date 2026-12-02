@@ -53,14 +53,11 @@ const writingTranslations = defineCollection({
 
 // Games in /games/: the English original of each game page, published at /games/<file name>/. Issue #17.
 // The image is the game's screenshot: the main image of its page, its og:image and its thumbnail in /games/.
-// A game that runs in the browser is a copy in public/games/<file name>/game/, published as it is, never edited
-// here: `play` is the path of its index.html, and logo and favicon are files of that copy.
-// A game that runs elsewhere, such as on Roblox, has `playUrl` instead: its Play button is a link that opens there
-// in a new tab, with `playLabel` and the note `playNote` under it. Its `icon` is the game's icon on that platform,
-// optimized at build time; it is not pixel art. Issue #19.
-// A game without `play` or `playUrl` gets its page with no Play button.
-// `touch` marks a game in the browser that has its own touch controls: its Play also works on phones and tablets,
-// with an X over the game to close it. Without it, Play needs a fine pointer.
+// Every game runs elsewhere, on its own site or on a platform such as Roblox: `playUrl` is its address, and its Play
+// button is a link that opens there in a new tab, with `playLabel` and the note `playNote` under it. Issues #19 and #23.
+// `logo` and `favicon` are files in public/games/<file name>/; the logo is pixel art. An `icon` is the game's icon on
+// its platform, optimized at build time; it is not pixel art. Issue #19.
+// A game without `playUrl` gets its page with no Play button.
 const games = defineCollection({
   loader: glob({ pattern: '*.{md,mdx}', base: './src/content/games' }),
   schema: ({ image }) =>
@@ -76,8 +73,6 @@ const games = defineCollection({
       icon: image().optional(),
       iconAlt: z.string().optional(),
       favicon: z.string().optional(),
-      play: z.string().optional(),
-      touch: z.boolean().optional(),
       playUrl: z.string().url().optional(),
       playLabel: z.string().optional(),
       playNote: z.string().optional(),

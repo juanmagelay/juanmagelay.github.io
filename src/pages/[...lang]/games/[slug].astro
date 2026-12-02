@@ -5,7 +5,6 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 import PageHead from '../../../components/PageHead.astro';
 import Figure from '../../../components/Figure.astro';
 import Button from '../../../components/Button.astro';
-import GameStage from '../../../components/GameStage.astro';
 import Zoomable from '../../../components/Zoomable.astro';
 import Lightbox from '../../../components/Lightbox.astro';
 import OpenInNewIcon from '../../../assets/icons/open_in_new.svg';
@@ -14,6 +13,7 @@ import { LANGS, langParam, ui } from '../../../i18n.mjs';
 
 // The page of each game: /games/<slug>/ for the original, /es/games/<slug>/ and /pt/games/<slug>/ for each
 // translation. Play comes right under the title, before the screenshot, so it shows without scrolling. Issue #17.
+// Every game runs elsewhere: on Roblox, or on its own site, as Hurlinstein3D does since issue #23.
 export async function getStaticPaths() {
   const paths = await Promise.all(
     LANGS.map(async (lang) =>
@@ -30,8 +30,11 @@ const t = ui[lang];
 
 const og = await getImage({ src: data.image, width: 1200, format: 'jpeg' });
 
-// A game that runs elsewhere: Play opens it there, in a new tab, and the note under it says where. Issue #19.
+// Play opens the game in a new tab, and the note under it says where. Issue #19.
 const playNoteId = `game-link-note-${game.slug}`;
+// A game on this same domain keeps the referrer; one on another site, such as Roblox, does not. Issue #23.
+const playRel =
+  data.playUrl && Astro.site && new URL(data.playUrl).origin === Astro.site.origin ? 'noopener' : 'noopener noreferrer';
 // The icon is 7rem (112px) beside the text and 14rem (224px) in the head's column, at 1x to 2x. Never upscale.
 const iconWidths = data.icon ? [...new Set([112, 224, 448].map((width) => Math.min(width, data.icon!.width)))] : [];
 ---
@@ -40,18 +43,14 @@ const iconWidths = data.icon ? [...new Set([112, 224, 448].map((width) => Math.m
   <article>
     <PageHead title={data.title} dek={data.description}>
       {
-        data.play ? (
-          <GameStage src={data.play} title={data.title} slug={game.slug} touch={data.touch}>
-            {data.repo && <Button variant="quiet" href={data.repo} data-umami-event="game-code" data-umami-event-game={game.slug}>{t.viewCode}</Button>}
-          </GameStage>
-        ) : data.playUrl ? (
+        data.playUrl ? (
           <div class="game-link">
             <div class="game-link-actions">
               <Button
                 class="game-link-button"
                 href={data.playUrl}
                 target="_blank"
-                rel="noopener noreferrer"
+                rel={playRel}
                 aria-describedby={data.playNote ? playNoteId : undefined}
                 data-umami-event="game-play"
                 data-umami-event-game={game.slug}
@@ -125,8 +124,8 @@ const iconWidths = data.icon ? [...new Set([112, 224, 448].map((width) => Math.m
     }
   }
 
-  /* The external Play: the primary button a size larger, like Play for a game that runs here, with the icon
-     of a link that opens in a new tab. The icon's 24px box has about 4px of air on its right. Issue #19. */
+  /* Play: the primary button a size larger, since it is the page's main action, with the icon of a link that
+     opens in a new tab. The icon's 24px box has about 4px of air on its right. Issues #19 and #23. */
   .game-link {
     margin-top: var(--space-8);
   }
