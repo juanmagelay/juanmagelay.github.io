@@ -11,6 +11,8 @@ interface Item {
   meta?: string;
   image?: ImageMetadata;
   imageAlt?: string;
+  /** Extra attributes for the title's link, such as data-umami-event. */
+  linkAttributes?: Record<string, string>;
 }
 
 interface Props {
@@ -41,7 +43,7 @@ const widths = (image: ImageMetadata) => [...new Set([192, 384, 576, 768, 1152].
             loading={index === 0 ? 'eager' : 'lazy'}
           />
         )}
-        <Heading class="row-title">{item.href ? <a href={item.href}>{item.title}</a> : item.title}</Heading>
+        <Heading class="row-title">{item.href ? <a href={item.href} {...item.linkAttributes}>{item.title}</a> : item.title}</Heading>
         {item.text && <p class="row-text">{item.text}</p>}
         {item.meta && <p class="row-meta">{item.meta}</p>}
       </li>

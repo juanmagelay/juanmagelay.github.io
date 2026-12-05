@@ -22,7 +22,9 @@ const translated = LANGS.filter((other) => other !== DEFAULT_LANG);
     )
   }
   <PageHead title={t.heading} dek={t.dek}>
-    <p class="not-found-next"><a href={localizePath('/writing/warcraft-iii-ux-analysis/', lang)}>{t.link}</a>{t.rest}</p>
+    <p class="not-found-next">
+      <a href={localizePath('/', lang)}>{t.home}</a>{t.between}<a href={localizePath('/writing/warcraft-iii-ux-analysis/', lang)}>{t.link}</a>{t.rest}
+    </p>
   </PageHead>
 </BaseLayout>
 

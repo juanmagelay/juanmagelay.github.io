@@ -1,0 +1,60 @@
+---
+// A LinkedIn recommendation (Figma: Recommendation): the quote under a 1px accent line, then who wrote it, with the
+// role and company they had then, the relationship if it says more than that, and the year. No photos: each person
+// would have to agree first. Goes inside a list. Issue #8.
+interface Props {
+  quote: string;
+  name: string;
+  role: string;
+  company: string;
+  relationship?: string;
+  year: number;
+}
+
+const { quote, name, role, company, relationship, year } = Astro.props;
+const about = [`${role}, ${company}`, relationship, String(year)].filter(Boolean).join(' · ');
+---
+
+<li class="recommendation">
+  <figure>
+    <blockquote class="recommendation-quote">
+      <p>“{quote}”</p>
+    </blockquote>
+    <figcaption class="recommendation-who">
+      <span class="recommendation-name">{name}</span>
+      <span class="recommendation-about">{about}</span>
+    </figcaption>
+  </figure>
+</li>
+
+<style>
+  .recommendation {
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--color-accent);
+  }
+
+  .recommendation-quote {
+    margin: 0;
+    font-size: var(--type-size-lead);
+    line-height: var(--type-leading-body);
+  }
+
+  .recommendation-who {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin-top: var(--space-5);
+  }
+
+  .recommendation-name {
+    font-size: var(--type-size-sm);
+    font-weight: 600;
+  }
+
+  .recommendation-about {
+    color: var(--color-text-secondary);
+    font-family: var(--font-data);
+    font-size: var(--type-size-tag);
+    line-height: 1.2;
+  }
+</style>

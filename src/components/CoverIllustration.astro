@@ -1,0 +1,122 @@
+---
+// The home cover, as on my LinkedIn cover: a conversation flow that mixes fixed steps and AI, and the devices it
+// runs on. Exported from Figma (component Illustration/Hybrid AI flow) and redrawn with token colors: it sits on the
+// dark band of the cover in both themes, so its colors never change. Decorative, so screen readers skip it. Issue #8.
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<svg class:list={['cover-illustration', className]} width="743" height="224" viewBox="0 0 743 224" fill="none" aria-hidden="true" focusable="false">
+  <rect class="fill-detail" y="104" width="12.8" height="12.8" rx="6.4"/>
+  <rect class="fill-line" x="12.7998" y="109.6" width="19.2" height="1.6"/>
+  <rect class="fill-line" x="32" y="88" width="89.6" height="44.8" rx="9.6"/>
+  <rect class="fill-detail" x="43.2002" y="102.4" width="51.2" height="4.8" rx="2.4"/>
+  <rect class="fill-detail" x="43.2002" y="113.6" width="32" height="4.8" rx="2.4"/>
+  <rect class="fill-line" x="121.6" y="109.6" width="25.6" height="1.6"/>
+  <rect class="fill-surface" x="148" y="88.8" width="88" height="43.2" rx="8.8"/>
+  <rect class="stroke-ai" x="148" y="88.8" width="88" height="43.2" rx="8.8" stroke-width="1.6"/>
+  <path class="fill-ai" d="M165.6 103.2C166.08 107.04 168.96 109.92 172.8 110.4C168.96 110.88 166.08 113.76 165.6 117.6C165.12 113.76 162.24 110.88 158.4 110.4C162.24 109.92 165.12 107.04 165.6 103.2Z"/>
+  <rect class="fill-detail" x="180.8" y="102.4" width="36.8" height="4.8" rx="2.4"/>
+  <rect class="fill-detail" x="180.8" y="113.6" width="22.4" height="4.8" rx="2.4"/>
+  <path class="fill-ai" d="M250.4 62.4C250.987 67.0933 254.507 70.6133 259.2 71.2C254.507 71.7867 250.987 75.3067 250.4 80C249.813 75.3067 246.293 71.7867 241.6 71.2C246.293 70.6133 249.813 67.0933 250.4 62.4Z"/>
+  <path class="fill-ai" d="M266.4 51.2C266.667 53.3333 268.267 54.9333 270.4 55.2C268.267 55.4667 266.667 57.0667 266.4 59.2C266.133 57.0667 264.533 55.4667 262.4 55.2C264.533 54.9333 266.133 53.3333 266.4 51.2Z"/>
+  <rect class="fill-line" x="236.8" y="109.6" width="25.6" height="1.6"/>
+  <rect class="fill-line" x="261.6" y="40" width="1.6" height="142.4"/>
+  <rect class="fill-detail" x="258.4" y="106.4" width="8" height="8" rx="4"/>
+  <rect class="fill-line" x="262.4" y="39.2" width="83.2" height="1.6"/>
+  <rect class="fill-line" x="262.4" y="109.6" width="83.2" height="1.6"/>
+  <rect class="fill-line" x="262.4" y="180" width="83.2" height="1.6"/>
+  <rect class="fill-surface" x="287.2" y="32" width="33.6" height="16" rx="8"/>
+  <rect class="stroke-ai" x="287.2" y="32" width="33.6" height="16" rx="8" stroke-width="1.6"/>
+  <path class="fill-ai" d="M304 36C304.267 38.1333 305.867 39.7333 308 40C305.867 40.2667 304.267 41.8667 304 44C303.733 41.8667 302.133 40.2667 300 40C302.133 39.7333 303.733 38.1333 304 36Z"/>
+  <rect class="fill-surface" x="287.2" y="172.8" width="33.6" height="16" rx="8"/>
+  <rect class="stroke-ai" x="287.2" y="172.8" width="33.6" height="16" rx="8" stroke-width="1.6"/>
+  <path class="fill-ai" d="M304 176.8C304.267 178.933 305.867 180.533 308 180.8C305.867 181.067 304.267 182.667 304 184.8C303.733 182.667 302.133 181.067 300 180.8C302.133 180.533 303.733 178.933 304 176.8Z"/>
+  <rect class="fill-ai" x="345.6" y="17.6" width="89.6" height="44.8" rx="9.6"/>
+  <path class="fill-surface" d="M363.2 33.6C363.627 37.0133 366.187 39.5733 369.6 40C366.187 40.4267 363.627 42.9867 363.2 46.4C362.774 42.9867 360.214 40.4267 356.8 40C360.214 39.5733 362.774 37.0133 363.2 33.6Z"/>
+  <rect class="fill-surface" x="377.6" y="32" width="40" height="4.8" rx="2.4"/>
+  <rect class="fill-surface" x="377.6" y="43.2" width="25.6" height="4.8" rx="2.4"/>
+  <rect class="fill-line" x="345.6" y="88" width="89.6" height="44.8" rx="9.6"/>
+  <rect class="fill-detail" x="356.8" y="99.2" width="44.8" height="4.8" rx="2.4"/>
+  <rect class="stroke-detail" x="357.6" y="111.2" width="57.6" height="9.6" rx="2.4" stroke-width="1.6"/>
+  <rect class="fill-ai" x="345.6" y="158.4" width="89.6" height="44.8" rx="9.6"/>
+  <path class="fill-surface" d="M363.2 174.4C363.627 177.813 366.187 180.373 369.6 180.8C366.187 181.227 363.627 183.787 363.2 187.2C362.774 183.787 360.214 181.227 356.8 180.8C360.214 180.373 362.774 177.813 363.2 174.4Z"/>
+  <rect class="fill-surface" x="377.6" y="172.8" width="40" height="4.8" rx="2.4"/>
+  <rect class="fill-surface" x="377.6" y="184" width="25.6" height="4.8" rx="2.4"/>
+  <rect class="fill-line" x="435.2" y="39.2" width="19.2" height="1.6"/>
+  <rect class="fill-line" x="435.2" y="109.6" width="19.2" height="1.6"/>
+  <rect class="fill-line" x="435.2" y="180" width="19.2" height="1.6"/>
+  <rect class="fill-line" x="453.6" y="40" width="1.6" height="142.4"/>
+  <rect class="fill-detail" x="450.4" y="106.4" width="8" height="8" rx="4"/>
+  <rect class="fill-line" x="454.4" y="109.6" width="22.4" height="1.6"/>
+  <rect class="fill-surface" x="530.8" y="1.2" width="210.4" height="135.2" rx="6.8"/>
+  <rect class="stroke-detail" x="530.8" y="1.2" width="210.4" height="135.2" rx="6.8" stroke-width="2.4"/>
+  <circle class="fill-detail" cx="542.4" cy="15.2" r="2.4"/>
+  <circle class="fill-detail" cx="551.2" cy="15.2" r="2.4"/>
+  <circle class="fill-detail" cx="560" cy="15.2" r="2.4"/>
+  <path class="fill-ai" d="M727.2 10.4C727.52 12.96 729.44 14.88 732 15.2C729.44 15.52 727.52 17.44 727.2 20C726.88 17.44 724.96 15.52 722.4 15.2C724.96 14.88 726.88 12.96 727.2 10.4Z"/>
+  <rect class="fill-line" x="540" y="28" width="32" height="4.8" rx="2.4"/>
+  <rect class="fill-line" x="540" y="39.2" width="22.4" height="4.8" rx="2.4"/>
+  <rect class="fill-line" x="540" y="50.4" width="27.2" height="4.8" rx="2.4"/>
+  <rect class="fill-line" x="540" y="61.6" width="19.2" height="4.8" rx="2.4"/>
+  <rect class="fill-line" x="580" y="28" width="46.4" height="46.4" rx="4.8"/>
+  <rect class="fill-line" x="632.8" y="28" width="46.4" height="46.4" rx="4.8"/>
+  <rect class="fill-line" x="685.6" y="28" width="46.4" height="46.4" rx="4.8"/>
+  <rect class="fill-line" x="580" y="80.8" width="46.4" height="46.4" rx="4.8"/>
+  <rect class="fill-line" x="632.8" y="80.8" width="46.4" height="46.4" rx="4.8"/>
+  <rect class="fill-line" x="685.6" y="80.8" width="46.4" height="46.4" rx="4.8"/>
+  <rect class="fill-detail" x="628" y="137.6" width="16" height="14.4"/>
+  <rect class="fill-detail" x="604" y="152" width="64" height="4.8" rx="2.4"/>
+  <path class="fill-surface stroke-detail" d="M601.6 174.4H660.8C675.2 174.4 683.2 185.6 683.2 200C683.2 214.4 675.2 220.8 667.2 220.8C659.2 220.8 654.4 212.8 648 208H614.4C608 212.8 603.2 220.8 595.2 220.8C587.2 220.8 579.2 214.4 579.2 200C579.2 185.6 587.2 174.4 601.6 174.4Z" stroke-width="2.4" stroke-linejoin="round"/>
+  <path class="fill-detail" d="M610.4 192.8H596C595.116 192.8 594.4 193.516 594.4 194.4V196C594.4 196.884 595.116 197.6 596 197.6H610.4C611.284 197.6 612 196.884 612 196V194.4C612 193.516 611.284 192.8 610.4 192.8Z"/>
+  <path class="fill-detail" d="M604 186.4H602.4C601.517 186.4 600.8 187.116 600.8 188V202.4C600.8 203.284 601.517 204 602.4 204H604C604.884 204 605.6 203.284 605.6 202.4V188C605.6 187.116 604.884 186.4 604 186.4Z"/>
+  <path class="fill-detail" d="M659.2 192C660.967 192 662.4 190.567 662.4 188.8C662.4 187.033 660.967 185.6 659.2 185.6C657.433 185.6 656 187.033 656 188.8C656 190.567 657.433 192 659.2 192Z"/>
+  <path class="fill-detail" d="M666.4 199.2C668.168 199.2 669.6 197.767 669.6 196C669.6 194.233 668.168 192.8 666.4 192.8C664.633 192.8 663.2 194.233 663.2 196C663.2 197.767 664.633 199.2 666.4 199.2Z"/>
+  <path class="fill-detail" d="M659.2 206.4C660.967 206.4 662.4 204.967 662.4 203.2C662.4 201.433 660.967 200 659.2 200C657.433 200 656 201.433 656 203.2C656 204.967 657.433 206.4 659.2 206.4Z"/>
+  <path class="fill-detail" d="M652 199.2C653.768 199.2 655.2 197.767 655.2 196C655.2 194.233 653.768 192.8 652 192.8C650.233 192.8 648.8 194.233 648.8 196C648.8 197.767 650.233 199.2 652 199.2Z"/>
+  <rect class="fill-surface" x="478" y="36.4" width="80.8" height="170.4" rx="13.2"/>
+  <rect class="stroke-detail" x="478" y="36.4" width="80.8" height="170.4" rx="13.2" stroke-width="2.4"/>
+  <rect class="fill-detail" x="507.2" y="47.2" width="22.4" height="4" rx="2"/>
+  <rect class="fill-line" x="487.2" y="57.6" width="43.2" height="14.4" rx="6.4"/>
+  <rect class="fill-ai" x="498.4" y="78.4" width="51.2" height="25.6" rx="6.4"/>
+  <path class="fill-surface" d="M508.8 83.2C509.066 85.3333 510.666 86.9333 512.8 87.2C510.666 87.4667 509.066 89.0667 508.8 91.2C508.533 89.0667 506.933 87.4667 504.8 87.2C506.933 86.9333 508.533 85.3333 508.8 83.2Z"/>
+  <rect class="fill-surface" x="504.8" y="96" width="27.2" height="3.2" rx="1.6"/>
+  <rect class="fill-line" x="487.2" y="110.4" width="33.6" height="14.4" rx="6.4"/>
+  <rect class="fill-ai" x="508" y="131.2" width="41.6" height="16" rx="6.4"/>
+  <rect class="stroke-detail" x="488" y="154.4" width="27.2" height="9.6" rx="4.8" stroke-width="1.6"/>
+  <rect class="stroke-detail" x="521.6" y="154.4" width="27.2" height="9.6" rx="4.8" stroke-width="1.6"/>
+  <rect class="fill-detail" x="505.6" y="192.8" width="25.6" height="3.2" rx="1.6"/>
+</svg>
+
+<style>
+  .cover-illustration {
+    height: auto;
+  }
+
+  .fill-surface {
+    fill: var(--color-illustration-surface);
+  }
+
+  .fill-line {
+    fill: var(--color-illustration-line);
+  }
+
+  .fill-detail {
+    fill: var(--color-illustration-detail);
+  }
+
+  .fill-ai {
+    fill: var(--color-illustration-ai);
+  }
+
+  .stroke-detail {
+    stroke: var(--color-illustration-detail);
+  }
+
+  .stroke-ai {
+    stroke: var(--color-illustration-ai);
+  }
+</style>

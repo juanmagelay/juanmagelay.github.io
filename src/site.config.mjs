@@ -12,9 +12,9 @@ export const site = {
   },
   company: { name: 'Auronix', url: 'https://www.auronix.com/' },
   location: {
-    en: 'Buenos Aires, Argentina (UTC-3)',
-    es: 'Buenos Aires, Argentina (UTC-3)',
-    pt: 'Buenos Aires, Argentina (UTC-3)',
+    en: 'Buenos Aires, Argentina',
+    es: 'Buenos Aires, Argentina',
+    pt: 'Buenos Aires, Argentina',
   },
   // Optional. Leave empty to hide. Example: 'Spanish (native), English'
   languages: {

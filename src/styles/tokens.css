@@ -16,6 +16,19 @@
   --color-text-muted-on-dark: #8A90A0;
   --color-accent-on-dark: #7D8FFF;
   --color-border-on-dark: #2E323C;
+
+  /* The home cover illustration, on a dark band in both themes, so these never change with the theme.
+     Figma: Illustration/Hybrid AI flow. Line is node and connector; detail is detail and device stroke. Issue #8. */
+  --color-illustration-surface: var(--color-surface-dark);
+  --color-illustration-line: var(--color-border-on-dark);
+  --color-illustration-detail: #565C68;
+  --color-illustration-ai: var(--color-accent-on-dark);
+
+  /* Text on that band: from 64rem, the role and place go beside the photo inside it. */
+  --color-cover-accent: var(--color-accent-on-dark);
+  --color-cover-text-secondary: var(--color-text-secondary-on-dark);
+  /* The band's bottom edge: the band's own color in the light theme, a line in the dark one. */
+  --color-cover-edge: var(--color-illustration-surface);
 }
 
 /* Theme: follows the visitor's operating system, with no toggle.
@@ -28,6 +41,7 @@
     --color-accent: var(--color-accent-on-dark);
     --color-border: var(--color-border-on-dark);
     --color-paper: var(--color-surface-dark);
+    --color-cover-edge: var(--color-border-on-dark);
   }
 }
 
@@ -41,6 +55,7 @@
   /* Type size */
   --type-size-display: clamp(2.5rem, 1.6rem + 3.6vw, 4.25rem);  /* 40 to 68: home headline */
   --type-size-title: clamp(2.25rem, 1.7rem + 2.2vw, 3.5rem);    /* 36 to 56: case and article title */
+  --type-size-stat: 2.5rem;                                     /* 40: the numbers of the home's proof cards */
   --type-size-h2: clamp(1.625rem, 1.4rem + 0.9vw, 2rem);        /* 26 to 32 */
   --type-size-h3: 1.3125rem;                                    /* 21 */
   --type-size-card: 1.5rem;                                     /* 24 */

@@ -1,0 +1,64 @@
+---
+// A proof card of the home (Figma: Proof card, with a Stat inside): a number, what it measures, and where and when
+// it comes from. In a before and after such as "2 → 7", the before and the arrow go in the secondary color, and
+// screen readers hear `arrowWord` ("to") instead of the arrow. Goes inside a list. Issue #8.
+interface Props {
+  number: string;
+  label: string;
+  context: string;
+  arrowWord: string;
+}
+
+const { number, label, context, arrowWord } = Astro.props;
+const [before, after] = number.includes(' → ') ? number.split(' → ') : [undefined, number];
+---
+
+<li class="proof-card">
+  <p class="proof-number">
+    {
+      before && (
+        <span class="proof-before">
+          {before}{' '}<span aria-hidden="true">→</span><span class="visually-hidden">{arrowWord}</span>{' '}
+        </span>
+      )
+    }{after}
+  </p>
+  <p class="proof-label">{label}</p>
+  <p class="proof-context">{context}</p>
+</li>
+
+<style>
+  .proof-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-5);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+  }
+
+  /* Text style Display S. */
+  .proof-number {
+    font-family: var(--font-voice);
+    font-size: var(--type-size-stat);
+    font-weight: 700;
+    line-height: var(--type-leading-display);
+    letter-spacing: var(--tracking-display);
+    white-space: nowrap;
+  }
+
+  .proof-before {
+    color: var(--color-text-secondary);
+  }
+
+  .proof-label {
+    font-size: var(--type-size-sm);
+  }
+
+  .proof-context {
+    color: var(--color-text-secondary);
+    font-family: var(--font-data);
+    font-size: var(--type-size-tag);
+    line-height: 1.2;
+  }
+</style>

@@ -19,7 +19,7 @@ import {
   checkAnalytics,
   webpSize,
 } from './site-checks.mjs';
-import { langFromPath, ui } from '../src/i18n.mjs';
+import { langFromPath, localizePath, ui } from '../src/i18n.mjs';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 
@@ -51,17 +51,17 @@ const CV = { en: ENGLISH_CV, es: SPANISH_CV, pt: ENGLISH_CV };
 const CONTACT = {
   en: {
     lead: 'Email is the fastest way to reach me.',
-    bio: ['Juan Manuel Gelay', 'Product Design Manager at Auronix.', 'Based in Buenos Aires, Argentina (UTC-3).', 'Languages: Spanish (native), English, Portuguese.'],
+    bio: ['Juan Manuel Gelay', 'Product Design Manager at Auronix.', 'Based in Buenos Aires, Argentina.', 'Languages: Spanish (native), English, Portuguese.'],
     removedNote: 'Case studies from my product work are on the way.',
   },
   es: {
     lead: 'El email es la forma más rápida de contactarme.',
-    bio: ['Juan Manuel Gelay', 'Product Design Manager en Auronix.', 'Radicado en Buenos Aires, Argentina (UTC-3).', 'Idiomas: español (nativo), inglés, portugués.'],
+    bio: ['Juan Manuel Gelay', 'Product Design Manager en Auronix.', 'Radicado en Buenos Aires, Argentina.', 'Idiomas: español (nativo), inglés, portugués.'],
     removedNote: 'Los casos de estudio de mi trabajo en producto están en camino.',
   },
   pt: {
     lead: 'O e-mail é o jeito mais rápido de falar comigo.',
-    bio: ['Juan Manuel Gelay', 'Product Design Manager na Auronix.', 'Baseado em Buenos Aires, Argentina (UTC-3).', 'Idiomas: espanhol (nativo), inglês, português.'],
+    bio: ['Juan Manuel Gelay', 'Product Design Manager na Auronix.', 'Baseado em Buenos Aires, Argentina.', 'Idiomas: espanhol (nativo), inglês, português.'],
     removedNote: 'Os estudos de caso do meu trabalho com produto estão a caminho.',
   },
 };
@@ -129,6 +129,10 @@ for (const file of pages) {
     assert.deepEqual(checkAnalytics(html, { websiteId: site.umamiWebsiteId, domain }), []);
   });
 
+  // The home also offers the CV in its first screen, the hero, between the header and the footer. Issue #8.
+  const isHome = path === localizePath('/', lang);
+  const cvLocations = isHome ? ['header', 'hero', 'footer'] : ['header', 'footer'];
+
   test(`${name}: contact actions send their analytics events`, () => {
     const links = findLinks(html);
     const tracked = (href) => links.filter((link) => link.href === href).map((link) => [link.event, link.location]);
@@ -136,7 +140,7 @@ for (const file of pages) {
     // Issue #7: each CV download also sends its language.
     const trackedCv = (href) => links.filter((link) => link.href === href).map((link) => [link.event, link.location, link.language]);
     const cv = CV[lang];
-    assert.deepEqual(trackedCv(cv.href), [['cv-download', 'header', cv.language], ['cv-download', 'footer', cv.language]]);
+    assert.deepEqual(trackedCv(cv.href), cvLocations.map((location) => ['cv-download', location, cv.language]));
     assert.deepEqual(tracked(site.linkedin), [['linkedin', undefined]]);
     // Only the menu link: articles may also link to #contact.
     const header = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
@@ -150,10 +154,10 @@ for (const file of pages) {
     const downloads = findLinks(html)
       .filter((link) => link.href === cv.href)
       .map((link) => [link.download, link.hreflang]);
-    assert.deepEqual(downloads, [
-      [cv.download, cv.language],
-      [cv.download, cv.language],
-    ]);
+    assert.deepEqual(
+      downloads,
+      cvLocations.map(() => [cv.download, cv.language])
+    );
   });
 
   // Issue #6 left the Spanish CV for the Spanish version of the site. Issue #11: only Spanish pages link it.

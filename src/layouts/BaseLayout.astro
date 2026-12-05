@@ -16,13 +16,15 @@ interface Props {
   noindex?: boolean;
   /** A PNG favicon for this page, such as a game's. The site's SVG otherwise. */
   favicon?: string;
+  /** The whole title, for the home, which leads with my name. Other pages get "<title> | <name>". */
+  fullTitle?: string;
 }
 
 const { title, description, ogImage, ogType = 'website', publishedTime, noindex = false, favicon } = Astro.props;
 const path = Astro.url.pathname;
 const lang = langFromPath(path);
 const canonical = new URL(path, Astro.site).href;
-const fullTitle = `${title} | ${site.name}`;
+const fullTitle = Astro.props.fullTitle ?? `${title} | ${site.name}`;
 const ogImageUrl = ogImage ? new URL(ogImage, Astro.site).href : undefined;
 // The same page in each language, so search engines show each reader their own.
 const alternates = LANGS.map((other) => ({ hreflang: other, href: new URL(localizePath(path, other), Astro.site).href }));

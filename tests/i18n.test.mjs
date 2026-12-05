@@ -211,14 +211,14 @@ for (const lang of ['es', 'pt']) {
   });
 }
 
-// Until the home page exists (#8), each language's root opens the first post in that language.
+// Each language's root is its home, not a redirect (#8). tests/home.test.mjs checks what the home shows.
 for (const lang of LANGS) {
-  const from = localizePath('/', lang);
-  const to = localizePath('/writing/warcraft-iii-ux-analysis/', lang);
-  test(`${from} redirects to ${to}`, () => {
-    assert.equal(config.redirects?.[from], to);
-    const html = readFileSync(join(dist, from, 'index.html'), 'utf8');
-    assert.ok(isRedirect(html) && html.includes(`url=${to}"`), `${from} does not redirect to ${to}`);
+  const root = localizePath('/', lang);
+  test(`${root} is the home in its language, not a redirect`, () => {
+    assert.equal(config.redirects?.[root], undefined);
+    const html = readFileSync(join(dist, root, 'index.html'), 'utf8');
+    assert.ok(!isRedirect(html), `${root} redirects`);
+    assert.equal(html.match(/<html\b[^>]*\slang="([^"]*)"/)?.[1], languages[lang].htmlLang);
   });
 }
 

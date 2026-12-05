@@ -1,0 +1,129 @@
+---
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+import Button from './Button.astro';
+import Tag from './Tag.astro';
+
+// The featured case study (Figma: Case card, Layout=Featured, and .case-card-featured in design/templates/): the hero
+// on the left and the tags, title, summary, context and a link on the right; stacked under 52rem. The link covers
+// the whole card, so a click anywhere opens the case, and it is described by the title for screen readers. Issue #8.
+interface Props {
+  title: string;
+  summary: string;
+  meta: string;
+  tags: string[];
+  /** Names the tag list for screen readers, such as "Topics". */
+  tagsLabel: string;
+  href: string;
+  cta: string;
+  image?: ImageMetadata;
+  imageAlt?: string;
+  /** Where the card is, for the case-open event. */
+  location: string;
+  /** Unique on the page, to tie the link to the title. */
+  id: string;
+}
+
+const { title, summary, meta, tags, tagsLabel, href, cta, image, imageAlt, location, id } = Astro.props;
+const titleId = `${id}-title`;
+// The image is about 38rem wide beside the text and the full width below 52rem, at 1x to 2x. Never upscale.
+const widths = image ? [...new Set([400, 608, 800, 1216].map((width) => Math.min(width, image.width)))] : [];
+---
+
+<article class="case-card">
+  {
+    image && (
+      <Image
+        class="case-card-image"
+        src={image}
+        alt={imageAlt ?? ''}
+        widths={widths}
+        sizes="(min-width: 71rem) 38rem, (min-width: 52rem) 55vw, 100vw"
+      />
+    )
+  }
+  <div class="case-card-body">
+    <Tag items={tags} label={tagsLabel} />
+    <h3 class="case-card-title" id={titleId}>{title}</h3>
+    <p class="case-card-summary">{summary}</p>
+    <p class="case-card-meta">{meta}</p>
+    <Button
+      class="case-card-link"
+      variant="quiet"
+      href={href}
+      aria-describedby={titleId}
+      data-umami-event="case-open"
+      data-umami-event-location={location}
+    >
+      {cta}
+    </Button>
+  </div>
+</article>
+
+<style>
+  .case-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    padding: var(--space-6);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+  }
+
+  .case-card:hover {
+    border-color: var(--color-ink);
+  }
+
+  .case-card :global(.case-card-image) {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    border-radius: var(--radius-media);
+  }
+
+  .case-card-body {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: var(--space-4);
+  }
+
+  .case-card-title {
+    font-size: var(--type-size-h2);
+    line-height: var(--type-leading-heading);
+    letter-spacing: var(--tracking-display);
+  }
+
+  .case-card:hover .case-card-title {
+    color: var(--color-accent);
+  }
+
+  .case-card-summary {
+    color: var(--color-text-secondary);
+    font-size: var(--type-size-lead);
+  }
+
+  .case-card-meta {
+    color: var(--color-text-secondary);
+    font-family: var(--font-data);
+    font-size: var(--type-size-tag);
+    line-height: 1.2;
+  }
+
+  .case-card :global(.case-card-link::after) {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-card);
+  }
+
+  @media (width >= 52rem) {
+    .case-card {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      align-items: center;
+      gap: var(--space-10);
+    }
+  }
+</style>

@@ -1,0 +1,48 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+// The head of a home section (Figma: Section head): its title in mono and accent, and on the right an optional
+// link to the full list, such as "All writing". Other attributes of the link, such as data-umami-*, pass through.
+// Issue #8.
+interface Props {
+  title: string;
+  /** The title's id, for the section's aria-labelledby. */
+  id: string;
+  link?: { href: string; label: string } & HTMLAttributes<'a'>;
+}
+
+const { title, id, link } = Astro.props;
+const { href, label, ...linkAttributes } = link ?? {};
+---
+
+<div class="section-head">
+  <h2 class="section-title" id={id}>{title}</h2>
+  {link && <a class="section-link" href={href} {...linkAttributes}>{label}</a>}
+</div>
+
+<style>
+  .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-6);
+    margin-bottom: var(--space-8);
+  }
+
+  .section-link {
+    color: var(--color-text-secondary);
+    font-family: var(--font-data);
+    font-size: var(--type-size-meta);
+    font-weight: 500;
+    line-height: 1.4;
+    text-decoration: none;
+    /* A 26px target, over the 24px of WCAG 2.2 AA. */
+    padding-block: var(--space-1);
+  }
+
+  .section-link:hover {
+    color: var(--color-accent);
+    text-decoration: underline;
+  }
+</style>

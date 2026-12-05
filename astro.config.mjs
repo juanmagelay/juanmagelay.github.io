@@ -76,10 +76,7 @@ export default defineConfig({
   ],
 
   redirects: {
-    // Temporary: remove when the home page exists (#8). One per language (#11).
-    '/': '/writing/warcraft-iii-ux-analysis/',
-    '/es/': '/es/writing/warcraft-iii-ux-analysis/',
-    '/pt/': '/pt/writing/warcraft-iii-ux-analysis/',
+    // The home lives at /, /es/ and /pt/ since #8 (src/pages/[...lang]/index.astro).
     // Published under /games/ before posts moved to /writing/. Keep it so old links still work.
     // /games/ itself is the list of games since #17.
     '/games/warcraft-iii-ux-analysis/': '/writing/warcraft-iii-ux-analysis/',

@@ -1,0 +1,236 @@
+---
+import { Image } from 'astro:assets';
+import photo from '../assets/profile-photo.jpg';
+import Button from './Button.astro';
+import CoverIllustration from './CoverIllustration.astro';
+
+// The home's first screen, as on my LinkedIn profile: a dark cover band with the illustration, my photo, my role and
+// place, the headline, the intro and two actions. Under 64rem the band holds only the illustration, and the photo goes
+// under it, beside the role and place and centered with them. From 64rem the photo, the role and the place go up into
+// the band, on the left and centered with the illustration; the text keeps its size and the illustration shrinks to
+// leave 32px between them. The role goes in two lines: the title, then the field. The photo is 112px on phones and
+// 160px from 40rem. The headline and the intro take the whole width; the intro goes in two columns from 48rem.
+// Issue #8. Figma: section "Home (#8)".
+interface Props {
+  /** "Title · field": the field goes on its own line. */
+  tagline: string;
+  place: string;
+  headline: string;
+  /** Words between ** are the key facts, in the text color; the rest goes in the secondary color. */
+  intro: string;
+  photoAlt: string;
+  work: { href: string; label: string };
+  cv: { href: string; download: string; language: string; label: string };
+}
+
+const { tagline, place, headline, intro, photoAlt, work, cv } = Astro.props;
+const [title, ...fields] = tagline.split(' · ');
+const field = fields.join(' · ');
+const introParts = intro.split('**');
+---
+
+<div class="hero">
+  <div class="hero-top">
+    <div class="container hero-top-inner">
+      <div class="hero-cover">
+        <CoverIllustration class="hero-illustration" />
+      </div>
+
+      <div class="hero-identity">
+        <Image class="hero-photo" src={photo} alt={photoAlt} width={160} height={160} densities={[2]} quality={80} loading="eager" />
+        <div class="hero-who">
+          <p class="hero-tagline">{field ? <>{`${title} · `}<span class="hero-field">{field}</span></> : tagline}</p>
+          <p class="hero-place">{place}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container hero-intro">
+    <h1 class="hero-headline">{headline}</h1>
+    <p class="hero-text">{introParts.map((part, index) => (index % 2 ? <span class="hero-key">{part}</span> : part))}</p>
+
+    <div class="hero-actions">
+      <Button href={work.href} data-umami-event="see-my-work" data-umami-event-location="hero">{work.label}</Button>
+      <Button
+        variant="quiet"
+        href={cv.href}
+        download={cv.download}
+        hreflang={cv.language}
+        data-umami-event="cv-download"
+        data-umami-event-location="hero"
+        data-umami-event-language={cv.language}
+      >
+        {cv.label}
+      </Button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .hero {
+    --hero-photo: 7rem;
+    --hero-cover-height: 16.5rem;
+  }
+
+  .hero-top-inner {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  /* Under 64rem the container is as wide as the window, so the band reaches both edges by taking back the gutters.
+     The illustration on the right, centered, with 20px above and below on phones. */
+  .hero-cover {
+    display: flex;
+    align-items: center;
+    justify-content: end;
+    margin-inline: calc(-1 * var(--layout-gutter));
+    padding: var(--space-5) var(--layout-gutter);
+    border-bottom: 1px solid var(--color-cover-edge);
+    background: var(--color-illustration-surface);
+  }
+
+  .hero-cover :global(.hero-illustration) {
+    width: 100%;
+    max-width: 46.375rem;
+  }
+
+  .hero-identity {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .hero-identity :global(.hero-photo) {
+    flex: none;
+    width: var(--hero-photo);
+    height: var(--hero-photo);
+    border: 4px solid var(--color-paper);
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .hero-who {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .hero-tagline {
+    color: var(--color-accent);
+    font-family: var(--font-data);
+    font-size: var(--type-size-meta);
+    font-weight: 500;
+    line-height: 1.2;
+  }
+
+  .hero-field {
+    display: block;
+  }
+
+  .hero-place {
+    color: var(--color-text-secondary);
+    font-family: var(--font-data);
+    font-size: var(--type-size-tag);
+    line-height: 1.2;
+  }
+
+  .hero-intro {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    padding-block: var(--space-8) var(--space-12);
+  }
+
+  /* The whole width: lines fill it, instead of balancing into shorter ones. */
+  .hero-headline {
+    font-size: var(--type-size-display);
+    line-height: var(--type-leading-display);
+    letter-spacing: var(--tracking-display);
+    text-wrap: pretty;
+  }
+
+  .hero-text {
+    color: var(--color-text-secondary);
+    font-size: var(--type-size-lead);
+    line-height: var(--type-leading-body);
+  }
+
+  .hero-key {
+    color: var(--color-ink);
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  @media (width >= 40rem) {
+    .hero {
+      --hero-photo: 10rem;
+    }
+
+    .hero-cover {
+      height: var(--hero-cover-height);
+      padding-block: 0;
+    }
+
+    .hero-identity {
+      gap: var(--space-6);
+    }
+  }
+
+  @media (width >= 48rem) {
+    .hero-text {
+      columns: 2;
+      column-gap: var(--space-10);
+    }
+  }
+
+  /* The band takes the whole window and holds the photo, the role and the place on the left and the illustration on
+     the right, all centered. The text never shrinks; the illustration takes what is left, 32px away from it. */
+  @media (width >= 64rem) {
+    .hero-top {
+      border-bottom: 1px solid var(--color-cover-edge);
+      background: var(--color-illustration-surface);
+    }
+
+    .hero-top-inner {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-8);
+      height: var(--hero-cover-height);
+    }
+
+    .hero-cover {
+      flex: 0 1 46.375rem;
+      min-width: 0;
+      height: auto;
+      margin-inline: 0;
+      padding: 0;
+      border-bottom: 0;
+      background: none;
+    }
+
+    .hero-identity {
+      flex: none;
+      order: -1;
+    }
+
+    .hero-tagline {
+      color: var(--color-cover-accent);
+    }
+
+    .hero-place {
+      color: var(--color-cover-text-secondary);
+    }
+
+    .hero-intro {
+      padding-top: var(--space-12);
+    }
+  }
+</style>
