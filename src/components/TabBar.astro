@@ -1,0 +1,96 @@
+---
+import { t } from '../i18n.mjs';
+import { navFor, TAB_BAR_MAX } from '../lib/nav.mjs';
+import TabItem from './TabItem.astro';
+import MenuSheet from './MenuSheet.astro';
+
+// The main navigation below 1024px, fixed at the bottom of the screen, as Apple's tab bar: the destinations of
+// src/lib/nav.mjs placed in the tab bar, then Menu, which opens the menu sheet with the rest and the languages.
+// From 1024px the header holds them all and this is hidden. It comes right after the header in the page, so the
+// keyboard reaches it before the content. The page leaves room at its end, so the bar never hides the footer.
+// Figma: Tab bar. Issue #24.
+const path = Astro.url.pathname;
+const { navLabel, menu } = t(path);
+const tabs = navFor('tab-bar', path);
+if (tabs.length > TAB_BAR_MAX) {
+  throw new Error(`The tab bar holds ${TAB_BAR_MAX} destinations plus Menu, and src/lib/nav.mjs places ${tabs.length}: move one to the menu sheet.`);
+}
+const sheetId = 'menu-sheet';
+---
+
+<nav class="tab-bar" aria-label={navLabel}>
+  <ul class="tab-bar-items">
+    {
+      tabs.map((tab) => (
+        <li>
+          <TabItem
+            href={tab.href}
+            icon={tab.icon}
+            label={tab.label}
+            current={tab.current}
+            data-umami-event={tab.event}
+            data-umami-event-location="tab-bar"
+          />
+        </li>
+      ))
+    }
+    <li>
+      <TabItem icon="menu" label={menu} aria-haspopup="dialog" commandfor={sheetId} command="show-modal" />
+    </li>
+  </ul>
+</nav>
+<MenuSheet id={sheetId} />
+
+<style>
+  .tab-bar {
+    display: none;
+  }
+
+  @media (width < 64rem) {
+    .tab-bar {
+      position: fixed;
+      inset: auto 0 0;
+      z-index: 5;
+      display: block;
+      padding: 0 var(--space-1) env(safe-area-inset-bottom);
+      border-top: 1px solid var(--color-border);
+      background: var(--color-paper);
+    }
+
+    /* Room for the bar at the end of the page, and for focus: an element the keyboard reaches is scrolled clear of
+       the bar, never under it (WCAG 2.4.11). */
+    :global(body) {
+      padding-bottom: var(--layout-tab-bar-total);
+    }
+
+    :global(html) {
+      scroll-padding-bottom: var(--layout-tab-bar-total);
+    }
+  }
+
+  .tab-bar-items {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* On a phone the items share the width; each list item passes its share to its tab. */
+  .tab-bar-items li {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  /* From 744px the items keep their own width, centered, with their labels beside the icons (TabItem.astro). */
+  @media (width >= 46.5rem) {
+    .tab-bar-items {
+      justify-content: center;
+      gap: var(--space-4);
+    }
+
+    .tab-bar-items li {
+      flex: 0 0 auto;
+    }
+  }
+</style>

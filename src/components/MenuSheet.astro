@@ -1,0 +1,222 @@
+---
+import { t } from '../i18n.mjs';
+import { navFor } from '../lib/nav.mjs';
+import Icon from './Icon.astro';
+import MenuRow from './MenuRow.astro';
+import LanguageSwitch from './LanguageSwitch.astro';
+
+// The sheet the Menu tab opens, below 1024px: the destinations that are not in the tab bar (src/lib/nav.mjs), then
+// the language switch. A sheet that doesn't resize, with a close button, as in Apple's Human Interface Guidelines,
+// over a scrim that dims the page. It closes with the button, a press on the scrim, Esc, or a link to a section of
+// this page. A modal <dialog>: focus stays inside while it is open and goes back to Menu when it closes.
+// Menu and Close use the command attribute, so they work without JavaScript; the script covers older browsers.
+// Figma: Menu sheet. Issue #24.
+interface Props {
+  id: string;
+}
+
+const { id } = Astro.props;
+const path = Astro.url.pathname;
+const { menu, closeMenu, languageLabel } = t(path);
+const rows = navFor('menu-sheet', path);
+const titleId = `${id}-title`;
+const languageId = `${id}-language`;
+---
+
+<dialog id={id} class="menu-sheet" aria-labelledby={titleId} data-menu-sheet>
+  <div class="menu-sheet-body">
+    <div class="menu-sheet-header">
+      <h2 id={titleId} class="menu-sheet-title">{menu}</h2>
+      <button type="button" class="menu-sheet-close" commandfor={id} command="close">
+        <Icon name="close" />
+        <span class="visually-hidden">{closeMenu}</span>
+      </button>
+    </div>
+    <div class="menu-sheet-content">
+      {
+        rows.length > 0 && (
+          <ul class="menu-sheet-rows">
+            {rows.map((row) => (
+              <li>
+                <MenuRow
+                  href={row.href}
+                  icon={row.icon}
+                  label={row.label}
+                  current={row.current}
+                  data-umami-event={row.event}
+                  data-umami-event-location="menu-sheet"
+                />
+              </li>
+            ))}
+          </ul>
+        )
+      }
+      <section class="menu-sheet-section" aria-labelledby={languageId}>
+        <h3 id={languageId} class="menu-sheet-section-title">
+          <Icon name="language" size={20} class="menu-sheet-section-icon" />
+          {languageLabel}
+        </h3>
+        <LanguageSwitch variant="segmented" labelledby={languageId} location="menu-sheet" />
+      </section>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('[data-menu-sheet]');
+  const opener = document.querySelector<HTMLButtonElement>(`button[commandfor="${dialog?.id}"][command="show-modal"]`);
+  const desktop = matchMedia('(width >= 64rem)');
+  let toSection = false;
+
+  if (dialog) {
+    // Browsers without the command attribute open and close the sheet here instead.
+    if (!('command' in HTMLButtonElement.prototype)) {
+      document.querySelectorAll<HTMLButtonElement>(`button[commandfor="${dialog.id}"]`).forEach((button) => {
+        button.addEventListener('click', () => {
+          if (button.getAttribute('command') === 'show-modal') dialog.showModal();
+          else dialog.close();
+        });
+      });
+    }
+
+    // A press on the scrim lands on the dialog itself: its content fills it edge to edge. A link to a section of
+    // this page, such as Contact, closes the sheet so the page can scroll there. Esc closes it natively.
+    dialog.addEventListener('click', (event) => {
+      const target = event.target as Element;
+      toSection = Boolean(target.closest('a[href^="#"]'));
+      if (target === dialog || toSection) dialog.close();
+    });
+
+    // Focus goes back to Menu, as Safari on iOS doesn't focus a tapped button and so the dialog has nothing to give
+    // it back to. After a link to a section, it goes on from that section instead.
+    dialog.addEventListener('close', () => {
+      if (!toSection) opener?.focus({ preventScroll: true });
+      toSection = false;
+    });
+
+    // From 1024px the header holds the menu and the languages, and the tab bar is gone: an open sheet closes.
+    desktop.addEventListener('change', (event) => {
+      if (event.matches) dialog.close();
+    });
+  }
+</script>
+
+<style>
+  /* Pinned to the bottom of the screen, full width on a phone, rounded on top. It scrolls inside if the screen is
+     too short, as on a phone in landscape. */
+  .menu-sheet {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - var(--space-12));
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--color-border);
+    border-bottom: 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+  .menu-sheet::backdrop {
+    background: var(--color-scrim);
+  }
+
+  :global(html:has(.menu-sheet[open])) {
+    overflow: hidden;
+  }
+
+  /* The bottom padding adds the safe area, so nothing sits under the home indicator. */
+  .menu-sheet-body {
+    padding: var(--space-1) var(--space-5) calc(var(--space-4) + env(safe-area-inset-bottom));
+  }
+
+  /* The title centered between the close button and a space of the same width. */
+  .menu-sheet-header {
+    display: grid;
+    grid-template-columns: 2.75rem 1fr 2.75rem;
+    align-items: center;
+    min-height: 3.5rem; /* 56px */
+  }
+
+  .menu-sheet-title {
+    grid-column: 2;
+    margin: 0;
+    font-family: var(--font-text);
+    font-size: var(--type-size-sheet);
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0;
+    text-align: center;
+  }
+
+  .menu-sheet-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--color-ink);
+    cursor: pointer;
+  }
+
+  .menu-sheet-close:hover {
+    color: var(--color-accent);
+  }
+
+  .menu-sheet-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-7);
+    padding-top: var(--space-2);
+  }
+
+  /* The rows share one box, with a line between them, as a grouped list in iOS. */
+  .menu-sheet-rows {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    list-style: none;
+  }
+
+  .menu-sheet-rows li + li {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .menu-sheet-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem; /* 10px */
+  }
+
+  .menu-sheet-section-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-family: var(--font-data);
+    font-size: var(--type-size-meta);
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0;
+  }
+
+  /* From 744px, a tablet or a phone in landscape: the sheet keeps the phone's width, centered above the tab bar,
+     so its rows don't stretch across the screen. */
+  @media (width >= 46.5rem) {
+    .menu-sheet {
+      max-width: var(--layout-sheet);
+      margin-inline: auto;
+    }
+  }
+</style>

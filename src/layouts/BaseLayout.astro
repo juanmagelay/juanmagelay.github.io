@@ -4,6 +4,7 @@ import '../styles/global.css';
 import { site } from '../site.config.mjs';
 import { LANGS, DEFAULT_LANG, languages, langFromPath, localizePath, ui } from '../i18n.mjs';
 import SiteHeader from '../components/SiteHeader.astro';
+import TabBar from '../components/TabBar.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 
 interface Props {
@@ -81,6 +82,7 @@ const defaultHref = new URL(localizePath(path, DEFAULT_LANG), Astro.site).href;
   <body>
     <a class="skip-link" href="#main">{ui[lang].skipLink}</a>
     <SiteHeader />
+    <TabBar />
     <main id="main">
       <slot />
     </main>

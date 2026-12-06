@@ -1,0 +1,17 @@
+---
+// An icon from src/assets/icons/ by its Material Symbols name, such as "home": adding an icon is adding its file.
+// Decorative: it takes the text color and screen readers skip it, so the link or button that carries it is named
+// by its text. 24px unless `size` says otherwise. Issue #24; earlier components import their SVG directly.
+interface Props {
+  name: string;
+  size?: number;
+  class?: string;
+}
+
+const icons = import.meta.glob<{ default: (props: Record<string, unknown>) => unknown }>('../assets/icons/*.svg', { eager: true });
+const { name, size = 24, class: className } = Astro.props;
+const Svg = icons[`../assets/icons/${name}.svg`]?.default;
+if (!Svg) throw new Error(`Icon "${name}" not found: add src/assets/icons/${name}.svg (design/templates/README.md, "Íconos").`);
+---
+
+<Svg class={className} width={size} height={size} fill="currentColor" aria-hidden="true" />

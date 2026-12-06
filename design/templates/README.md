@@ -38,8 +38,13 @@ Se mantienen sin cambios de nombre: `--space-N`, `--type-size-display`, `--type-
 
 | Componente (Figma) | Clase | Variantes | Astro sugerido | Dónde |
 | --- | --- | --- | --- | --- |
-| Site header | `.site-header` | página actual (`aria-current="page"`), sección actual en sus páginas internas, como un post en Writing (`aria-current="true"`); las dos van subrayadas | `SiteHeader.astro` | todas |
-| Language switch | `.site-lang` | idioma actual (`aria-current="true"`), subrayado | `LanguageSwitch.astro` | todas, dentro del header |
+| Site header | `.site-header` | página actual (`aria-current="page"`), sección actual en sus páginas internas, como un post en Writing (`aria-current="true"`); las dos van subrayadas. Debajo de 1024px, solo el nombre y el CV | `SiteHeader.astro` | todas |
+| Language switch | `.site-lang` | codes (EN ES PT, el actual subrayado) en el header; segmented (`.site-lang-segmented`: cada idioma en su idioma, el actual relleno) en el Menu sheet | `LanguageSwitch.astro` | todas |
+| Tab bar | `.tab-bar` | debajo de 1024px, fija abajo; desde 744px los tabs se centran | `TabBar.astro` | todas, debajo de 1024px |
+| Tab item | `.tab-item` | default, selected (`aria-current`: acento y texto subrayado); ícono sobre el texto, o al lado desde 744px; link o botón (Menu) | `TabItem.astro` | tab bar |
+| Menu sheet | `.menu-sheet` | | `MenuSheet.astro` | se abre desde Menu |
+| Menu row | `.menu-row` | actual (`aria-current`: acento y texto subrayado) | `MenuRow.astro` | menu sheet |
+| Icon | `svg` | 24px, o el tamaño que se pida | `Icon.astro` | tab bar, menu sheet y los componentes nuevos |
 | Button | `.button` | primary, quiet | `Button.astro` | todas |
 | Section title | `.section-title` | | estilo de texto | todas |
 | Spec list | `.spec-list` | grid, stacked | `SpecList.astro` | hero, encabezados, resumen, fact sheet |
@@ -57,7 +62,9 @@ Se mantienen sin cambios de nombre: `--space-N`, `--type-size-display`, `--type-
 | Figure | `.figure` | ancho con `--figure-width` | `Figure.astro` (ya existe) | caso, artículo |
 | Contact footer | `.site-footer` | | `SiteFooter.astro` | todas |
 
-Hechos en la #6: Site header, Button, Section title, Spec list, Copy email, Page head, Fact sheet, Figure y Contact footer. En la #10: Row. En la #11: Language switch. En la #12: el Contact footer en dos bloques y el ícono de Copy email. En la #15: mi foto en el Contact footer. En la #21: Tag, Pull quote (`PullQuote.astro`: una cita destacada en el acento, más grande que el texto, después de una línea de 1px) y Data table (`DataTable.astro`: la tabla del AI log con las cifras a la derecha y los textos a la izquierda; debajo de 640px cada fila pasa a dos líneas) y Link buttons (`LinkButtons.astro`: uno o dos Button, primario y quiet, que abren documentos externos en otra pestaña con el ícono open_in_new), y el visor de imágenes (`Zoomable.astro` envuelve cada imagen en un link a su versión grande y `Lightbox.astro` la muestra en un `<dialog>` sobre fondo Hollín oscuro sólido, con su caption; solo se abre y se cierra, sin zoom adentro, sin flechas y con el cursor normal de un link; una figura sin marco, como un logo, no se amplía). El resto se crea cuando una página lo necesite.
+Hechos en la #6: Site header, Button, Section title, Spec list, Copy email, Page head, Fact sheet, Figure y Contact footer. En la #10: Row. En la #11: Language switch. En la #12: el Contact footer en dos bloques y el ícono de Copy email. En la #15: mi foto en el Contact footer. En la #21: Tag, Pull quote (`PullQuote.astro`: una cita destacada en el acento, más grande que el texto, después de una línea de 1px) y Data table (`DataTable.astro`: la tabla del AI log con las cifras a la derecha y los textos a la izquierda; debajo de 640px cada fila pasa a dos líneas) y Link buttons (`LinkButtons.astro`: uno o dos Button, primario y quiet, que abren documentos externos en otra pestaña con el ícono open_in_new), y el visor de imágenes (`Zoomable.astro` envuelve cada imagen en un link a su versión grande y `Lightbox.astro` la muestra en un `<dialog>` sobre fondo Hollín oscuro sólido, con su caption; solo se abre y se cierra, sin zoom adentro, sin flechas y con el cursor normal de un link; una figura sin marco, como un logo, no se amplía). En la #24: Tab bar, Tab item, Menu sheet, Menu row, el Language switch segmentado e Icon. El resto se crea cuando una página lo necesite.
+
+Navegación en móviles (decidido en la #24): debajo de 1024px el menú y los idiomas salen del header, que deja el nombre y Download CV en una fila de 69px (en los teléfonos más angostos el nombre pasa a dos líneas), y la navegación pasa a una tab bar fija abajo, como la de las Human Interface Guidelines de Apple: Home, Cases, Writing, Games y Menu, cada uno con su ícono sobre el texto. Reemplaza el header de dos filas de la #11 y la #21. El corte es 1024px porque la fila de desktop necesita unos 950px en español y porque así todos los iPad en vertical usan la tab bar, como en las HIG. El tab actual va en acento con el texto subrayado, la misma señal que el menú de desktop; los demás, en texto secundario. Menu abre el Menu sheet, un `<dialog>` que sube desde abajo sobre un scrim (ink oscuro al 60% en los dos temas, así la página se oscurece y nunca se aclara): primero los destinos que no entran en la tab bar (hoy Contact), en filas con ícono y chevron como una lista agrupada de iOS, con una línea entre fila y fila; después Language, con el selector segmentado. Es una elección, no un destino: sin íconos ni chevrons. El sheet no cambia de tamaño y se cierra con su botón, tocando el scrim, con Esc o con un link a una sección de la página; el foco vuelve a Menu. Menu y el botón de cerrar usan el atributo `command`, así que andan sin JavaScript; el script cubre los navegadores que no lo tienen. La tab bar lleva hasta cuatro destinos más Menu (las HIG permiten cinco tabs). Los destinos y dónde aparece cada uno viven en `src/lib/nav.mjs`, una sola lista para el header, la tab bar y el sheet: una sección nueva se agrega una vez, y si no entra en la tab bar va al sheet. Desde 744px (el iPad más angosto en vertical y los teléfonos en horizontal) cada tab lleva el texto al lado del ícono y los tabs se centran, como la tab bar de Apple en pantallas anchas; el sheet mantiene el ancho del teléfono (390px), centrado. La página deja abajo el alto de la tab bar más el área segura, así la barra no tapa el final del footer y el foco del teclado nunca queda debajo de ella (WCAG 2.4.11). Sin animación de entrada: Figma no la define.
 
 Case studies (decidido en la #21): la sección reúne los casos en `/case-studies/<slug>/`, del más nuevo al más antiguo, con las mismas filas que Writing; la miniatura es el hero del caso (su primera Figure) y la etiqueta, el año del proyecto. La página de cada caso usa el encabezado del template (título, bajada, tags) más la Spec list de contexto, fecha y tiempo de lectura; el cuerpo se lee como un artículo, en la columna central, para que el import de Medium conserve h2, párrafos, listas y figuras con caption. Todavía no usa Case summary, Toc ni Next case: llegan cuando haya un segundo caso. Si el caso es sobre un juego, la columna derecha del encabezado lleva la Fact sheet, como los análisis de juegos. Un video de YouTube va como figura con caption (`YouTube.astro`): muestra un póster propio y un Button de play, y recién al tocarlo carga el reproductor de youtube-nocookie, porque el embed ya no deja ocultar el título ni la foto del canal. El menú suma Case studies como primer ítem; con cuatro ítems, el header pasa a dos filas debajo de 1024px (antes, 768px) y ningún ítem se corta en dos líneas. En español y portugués el ítem dice "Casos" (el título de la página sigue siendo "Casos de estudio" y "Estudos de caso"): con el nombre largo, el menú ocupaba tres líneas en un teléfono de 360 a 390px.
 
@@ -78,6 +85,8 @@ Foto (decidido en la #15): mi foto, la misma que en LinkedIn, va en un círculo 
 - Librería: [Material Symbols](https://fonts.google.com/icons) de Google, estilo Rounded, con Fill 0, Weight 200, Grade 0 y Optical size 24. Todos los íconos usan esta configuración.
 - Cada ícono es un SVG en `src/assets/icons/`, guardado tal cual lo publica Google, con el nombre de Material (`content_copy.svg`). Para bajar uno: `https://fonts.gstatic.com/s/i/short-term/release/materialsymbolsrounded/<nombre>/wght200/24px.svg`, o el mismo archivo en el repo `google/material-design-icons` (`symbols/web/<nombre>/materialsymbolsrounded/<nombre>_wght200_24px.svg`).
 - En Astro se importa como componente, a 24px, con `fill="currentColor"` (toma el color del texto, también en hover y en tema oscuro) y `aria-hidden="true"`: el ícono es decorativo y el botón o link que lo lleva se nombra con su texto.
+- Desde la #24, `Icon.astro` hace eso por nombre: `<Icon name="home" />`, o `<Icon name="language" size={20} />`. Sumar un ícono es sumar su archivo; si falta, el build lo dice. Los componentes anteriores importan su SVG directo.
+- Los de la navegación en móviles: home, work, article, sports_esports y menu en la tab bar; close, mail, chevron_right y language en el Menu sheet.
 - En los templates va inline, con el mismo `path`.
 - Licencia: Apache 2.0, en `src/assets/icons/LICENSE.txt`.
 
@@ -89,6 +98,16 @@ Foto (decidido en la #15): mi foto, la misma que en LinkedIn, va en un círculo 
 - Espaciado en base 4 con los nombres del sitio actual, más `--space-22` (88) para el hero.
 - Layout: prose 42rem, figure 52rem, rail 12rem, gutter fluido de 20 a 40.
 - Foco: 2px en acento con 3px de offset.
+
+## Tokens de la navegación en móviles (#24)
+
+Están en `src/styles/tokens.css`, no en `styles.css`: el template no tiene tab bar.
+
+- `--color-scrim`: ink oscuro al 60%, el mismo en los dos temas. Va detrás de un sheet.
+- `--radius-segment` 6: un segmento dentro de un control segmentado, como el selector de idioma del sheet.
+- `--type-size-sheet` 17 (el título de un sheet, como el Headline de Apple) y `--type-size-tab` 12 (el texto de la tab bar).
+- `--space-7` 28: entre los bloques del sheet.
+- `--layout-tab-bar` 49 (la fila de la tab bar, como la de Apple), `--layout-tab-bar-total` (la fila, su borde y el área segura de abajo: lo que la página deja libre al final) y `--layout-sheet` 390 (el ancho máximo de un sheet).
 
 ## Reglas del .md que aplica el template
 

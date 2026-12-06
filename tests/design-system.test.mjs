@@ -18,8 +18,13 @@ import {
   findFontFaces,
   findFontVariables,
   buttonMinHeight,
+  controlHeight,
   classDeclarations,
 } from './design-checks.mjs';
+
+// The controls that are a <button>, by the class that gives each its look and its touch target.
+// Issue #24 added the tab bar's Menu (.tab-item) and the menu sheet's Close (.menu-sheet-close).
+const BUTTON_CONTROLS = ['button', 'tab-item', 'menu-sheet-close'];
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const dist = join(root, 'dist');
@@ -84,6 +89,15 @@ test('font faces and font variables are read with their family', () => {
 test('the button height is read from the .button rule only', () => {
   assert.equal(buttonMinHeight('.button[data-x]{min-height:2.75rem}.button-quiet{min-height:1rem}'), 2.75);
   assert.equal(buttonMinHeight('.card{min-height:2rem}'), undefined);
+});
+
+test("a control's height comes from its own rules, with tokens resolved and states left out", () => {
+  const css = '.tab[data-x]{height:var(--row);line-height:1.25}.tab:hover{height:1rem}.close{width:2.75rem;height:2.75rem}.low{min-height:2rem}';
+  assert.equal(controlHeight(css, 'tab', { '--row': '3.0625rem' }), 3.0625);
+  assert.equal(controlHeight(css, 'close'), 2.75);
+  assert.equal(controlHeight(css, 'low'), 2);
+  assert.equal(controlHeight(css, 'tab'), undefined, 'An unknown token gives no height');
+  assert.equal(controlHeight('.card{max-height:9rem}', 'card'), undefined);
 });
 
 test('class rules are read outside media queries or inside the one asked for', () => {
@@ -216,11 +230,16 @@ for (const file of pages) {
     assert.deepEqual(findShadowsAndGradients(css), []);
   });
 
-  test(`${name}: every button is a .button at least 44px high`, () => {
+  test(`${name}: every button is a control of the design system, at least 44px high`, () => {
     for (const [tag] of html.matchAll(/<button\b[^>]*>/g)) {
-      assert.match(tag, /class="[^"]*\bbutton\b/, `Button without the .button style: ${tag}`);
+      const classes = tag.match(/\sclass="([^"]*)"/)?.[1].split(/\s+/) ?? [];
+      assert.ok(BUTTON_CONTROLS.some((control) => classes.includes(control)), `Button without a control's style (${BUTTON_CONTROLS.join(', ')}): ${tag}`);
     }
     assert.ok(buttonMinHeight(css) >= 2.75, `.button min-height is ${buttonMinHeight(css)}rem, expected 2.75rem (44px)`);
+    for (const control of BUTTON_CONTROLS.filter((name) => name !== 'button' && html.includes(`class="${name}`))) {
+      const height = controlHeight(css, control, tokens.light);
+      assert.ok(height >= 2.75, `.${control} is ${height}rem high, expected at least 2.75rem (44px)`);
+    }
   });
 
   // Scenario: el artículo se lee en una columna central.

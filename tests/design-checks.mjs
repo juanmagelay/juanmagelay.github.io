@@ -134,3 +134,16 @@ export function buttonMinHeight(css) {
     .map(Number);
   return heights.length ? Math.min(...heights) : undefined;
 }
+
+// The smallest height or min-height, in rem, that the rules of a control's class give it, with var() read from the
+// tokens. Rules for states such as :hover are left out. Undefined when no rule sets a height in rem. Issue #24.
+export function controlHeight(css, className, tokens = {}) {
+  const rule = new RegExp(`\\.${className}(?:\\[[^\\]]*\\])?\\s*\\{([^}]*)\\}`, 'g');
+  const heights = [...css.matchAll(rule)]
+    .flatMap(([, body]) => [...body.matchAll(/(?:^|[;\s])(?:min-)?height\s*:\s*([^;}]+)/g)].map(([, value]) => value.trim()))
+    .map((value) => value.replace(/var\(\s*(--[\w-]+)\s*\)/g, (match, name) => tokens[name] ?? match))
+    .map((value) => value.match(/^([\d.]+)rem$/)?.[1])
+    .filter(Boolean)
+    .map(Number);
+  return heights.length ? Math.min(...heights) : undefined;
+}

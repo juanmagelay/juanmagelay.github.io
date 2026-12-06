@@ -1,10 +1,24 @@
 ---
 import { LANGS, languages, langFromPath, localizePath, ui } from '../i18n.mjs';
 
-// The same page in each language, at the top right of the header. The code is visible; the language
-// name, written in that language, completes it for screen readers. The current language is underlined.
+// The same page in each language. Two looks, the same links:
+// - codes, at the top right of the header from 1024px: the code is visible; the language name, written in that
+//   language, completes it for screen readers. The current language is underlined. Issue #11.
+// - segmented, in the menu sheet below 1024px: each language named in its own language, the current one filled like
+//   the primary button. It is a choice, not a destination, so it has no icons or chevrons. Figma: Language switch /
+//   Segmented. Issue #24.
+interface Props {
+  variant?: 'codes' | 'segmented';
+  /** The id of a visible title that names the switch, such as the menu sheet's "Language". */
+  labelledby?: string;
+  /** Sent with the language-switch event where there is more than one switch, such as "menu-sheet". */
+  location?: string;
+}
+
+const { variant = 'codes', labelledby, location } = Astro.props;
 const path = Astro.url.pathname;
 const current = langFromPath(path);
+const label = labelledby ? undefined : ui[current].languageLabel;
 const items = LANGS.map((lang) => ({
   lang,
   code: lang.toUpperCase(),
@@ -14,26 +28,50 @@ const items = LANGS.map((lang) => ({
 }));
 ---
 
-<nav class="site-lang-wrap" aria-label={ui[current].languageLabel}>
-  <ul class="site-lang">
-    {
-      items.map((item) => (
-        <li>
-          <a
-            href={item.href}
-            hreflang={item.lang}
-            lang={item.htmlLang}
-            aria-current={item.lang === current ? 'true' : undefined}
-            data-umami-event="language-switch"
-            data-umami-event-language={item.lang}
-          >
-            {item.code}{' '}<span class="visually-hidden">{item.name}</span>
-          </a>
-        </li>
-      ))
-    }
-  </ul>
-</nav>
+{
+  variant === 'segmented' ? (
+    <nav class="site-lang-segmented" aria-label={label} aria-labelledby={labelledby}>
+      <ul class="site-lang-segments">
+        {items.map((item) => (
+          <li>
+            <a
+              class="site-lang-segment"
+              href={item.href}
+              hreflang={item.lang}
+              lang={item.htmlLang}
+              aria-current={item.lang === current ? 'true' : undefined}
+              data-umami-event="language-switch"
+              data-umami-event-language={item.lang}
+              data-umami-event-location={location}
+            >
+              {item.name}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  ) : (
+    <nav class="site-lang-wrap" aria-label={label} aria-labelledby={labelledby}>
+      <ul class="site-lang">
+        {items.map((item) => (
+          <li>
+            <a
+              href={item.href}
+              hreflang={item.lang}
+              lang={item.htmlLang}
+              aria-current={item.lang === current ? 'true' : undefined}
+              data-umami-event="language-switch"
+              data-umami-event-language={item.lang}
+              data-umami-event-location={location}
+            >
+              {item.code}{' '}<span class="visually-hidden">{item.name}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
 
 <style>
   /* Each code is a 44px target. The list moves right by the code's side space, so the last code
@@ -65,5 +103,51 @@ const items = LANGS.map((lang) => ({
   .site-lang a[aria-current] {
     color: var(--color-ink);
     text-decoration: underline;
+  }
+
+  /* Segmented: one 1px box with the segments inside, 3px in from its edge and 2px apart. Each takes an equal share. */
+  .site-lang-segments {
+    display: flex;
+    gap: 0.125rem;
+    margin: 0;
+    padding: 0.1875rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    list-style: none;
+  }
+
+  .site-lang-segments li {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .site-lang-segment {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-segment);
+    color: var(--color-ink);
+    font-size: var(--type-size-sm);
+    line-height: 1.35;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  /* The ring stays inside the box's 3px inset. */
+  .site-lang-segment:focus-visible {
+    outline-offset: 1px;
+  }
+
+  .site-lang-segment:hover {
+    color: var(--color-accent);
+  }
+
+  .site-lang-segment[aria-current],
+  .site-lang-segment[aria-current]:hover {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    font-weight: 600;
   }
 </style>

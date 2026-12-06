@@ -1,6 +1,7 @@
 ---
 import { site } from '../site.config.mjs';
 import { cvFor, langFromPath, localizePath, ui } from '../i18n.mjs';
+import { navFor } from '../lib/nav.mjs';
 import Button from './Button.astro';
 import LanguageSwitch from './LanguageSwitch.astro';
 
@@ -9,24 +10,9 @@ const lang = langFromPath(path);
 const t = ui[lang];
 const cv = cvFor(lang);
 
-// Menu items. Add About here once that page exists. Case studies go first: they are the portfolio's main work (#21).
-// `within` lists the paths of the pages that belong to the item's section, such as posts in Writing.
-const caseStudies = localizePath('/case-studies/', lang);
-const writing = localizePath('/writing/', lang);
-const games = localizePath('/games/', lang);
-const nav = [
-  { label: t.navCaseStudies, href: caseStudies, event: 'nav-case-studies', within: [caseStudies] },
-  { label: t.navWriting, href: writing, event: 'nav-writing', within: [writing] },
-  { label: t.navGames, href: games, event: 'nav-games', within: [games] },
-  { label: t.navContact, href: '#contact', event: 'nav-contact' },
-];
-
-// "page" on the item's own page, "true" on a page inside its section. Both are underlined.
-const current = (item: (typeof nav)[number]) => {
-  if (item.href === path) return 'page';
-  if (item.within?.some((prefix) => path.startsWith(prefix))) return 'true';
-  return undefined;
-};
+// Menu items come from src/lib/nav.mjs, shared with the tab bar and the menu sheet. `current` is "page" on the
+// item's own page and "true" on a page inside its section, such as a post in Writing. Both are underlined.
+const nav = navFor('header', path);
 ---
 
 <header class="site-header">
@@ -37,7 +23,7 @@ const current = (item: (typeof nav)[number]) => {
         {
           nav.map((item) => (
             <li>
-              <a href={item.href} data-umami-event={item.event} aria-current={current(item)}>
+              <a href={item.href} data-umami-event={item.event} aria-current={item.current}>
                 {item.label}
               </a>
             </li>
@@ -100,44 +86,24 @@ const current = (item: (typeof nav)[number]) => {
     margin-left: calc(var(--space-3) - var(--space-8));
   }
 
-  /* Below 1024px: name and CV on top, menu and languages underneath. With four menu items, one row needs about
-     950px in Spanish, the longest language (#21); it was 768px with three. */
+  /* Below 1024px the tab bar and its menu sheet hold the menu and the languages (TabBar.astro, #24): the header
+     keeps the name and the CV on one row, 69px tall. With four menu items, the desktop row needs about 950px in
+     Spanish, the longest language (#21). On the narrowest phones the name takes two lines beside the CV. */
   @media (width < 64rem) {
     .site-header-inner {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      grid-template-areas: 'name cv' 'nav lang';
-      gap: var(--space-2) var(--space-4);
-      padding-block: var(--space-3) var(--space-2);
+      gap: var(--space-4);
+      min-height: 0;
     }
 
     .site-name {
-      grid-area: name;
+      flex: 1;
+      min-width: 0;
+      white-space: normal;
     }
 
-    .site-header-inner > :global(.site-cv) {
-      grid-area: cv;
-    }
-
-    .site-nav-wrap {
-      grid-area: nav;
-      margin-left: 0;
-    }
-
+    .site-nav-wrap,
     .site-header-inner > :global(.site-lang-wrap) {
-      grid-area: lang;
-      margin-left: 0;
-    }
-
-    /* The menu goes to a second line when it doesn't fit beside the languages. */
-    .site-nav {
-      flex-wrap: wrap;
-      gap: 0 var(--space-4);
-    }
-
-    .site-nav a {
-      display: inline-block;
-      padding-block: var(--space-2);
+      display: none;
     }
   }
 </style>

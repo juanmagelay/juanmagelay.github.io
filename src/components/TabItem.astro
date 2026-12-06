@@ -1,0 +1,92 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import Icon from './Icon.astro';
+
+// One item of the tab bar: its icon and a short label. The current one, on its page or on a page inside its
+// section, is in the accent with its label underlined: the same cue as the header menu. A link when it has an href;
+// a button when it doesn't, such as Menu, which opens the menu sheet. Other attributes (data-umami-*, command)
+// pass through. Figma: Tab item. Issue #24.
+type Props = HTMLAttributes<'a'> &
+  HTMLAttributes<'button'> & {
+    icon: string;
+    label: string;
+    current?: 'page' | 'true';
+  };
+
+const { icon, label, current, href, class: className, ...attributes } = Astro.props;
+---
+
+{
+  href ? (
+    <a href={href} class:list={['tab-item', className]} aria-current={current} {...attributes}>
+      <Icon name={icon} class="tab-item-icon" />
+      <span class="tab-item-label">{label}</span>
+    </a>
+  ) : (
+    <button type="button" class:list={['tab-item', className]} {...attributes}>
+      <Icon name={icon} class="tab-item-icon" />
+      <span class="tab-item-label">{label}</span>
+    </button>
+  )
+}
+
+<style>
+  /* On a phone: the icon over the label, and the items share the bar's width. 49px tall, above the 44px target. */
+  .tab-item {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.125rem; /* 2px */
+    min-width: 0;
+    height: var(--layout-tab-bar);
+    margin: 0;
+    padding: 0.375rem 0.125rem 0.125rem; /* 6px on top, 2px on the sides and below: the icon sits a little lower */
+    border: 0;
+    background: none;
+    color: var(--color-text-secondary);
+    font-family: var(--font-text);
+    font-size: var(--type-size-tab);
+    font-weight: 500;
+    line-height: 1.25;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  /* Inside the item, so the ring isn't cut by the screen's bottom edge or hidden under the next item. */
+  .tab-item:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .tab-item:hover,
+  .tab-item[aria-current] {
+    color: var(--color-accent);
+  }
+
+  .tab-item[aria-current] .tab-item-label {
+    text-decoration: underline;
+  }
+
+  .tab-item :global(.tab-item-icon) {
+    flex: none;
+  }
+
+  .tab-item-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* From 744px, the narrowest iPad in portrait and phones in landscape: the label beside the icon, as Apple's tab
+     bar does on wide screens, and the items keep their own width. TabBar.astro centers them. */
+  @media (width >= 46.5rem) {
+    .tab-item {
+      flex: 0 0 auto;
+      flex-direction: row;
+      gap: var(--space-2);
+      padding: 0 var(--space-4);
+    }
+  }
+</style>

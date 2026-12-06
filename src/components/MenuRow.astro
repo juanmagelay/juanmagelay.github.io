@@ -1,0 +1,65 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import Icon from './Icon.astro';
+
+// A destination in the menu sheet: icon, label and chevron, like a navigation row in iOS. It goes to a page or to a
+// section of this page, such as Contact. The current one has its label underlined, as in the header menu. Other
+// attributes (data-umami-*) pass through. MenuSheet.astro groups the rows in one box with a line between them.
+// Figma: Menu row. Issue #24.
+type Props = HTMLAttributes<'a'> & {
+  href: string;
+  icon: string;
+  label: string;
+  current?: 'page' | 'true';
+};
+
+const { href, icon, label, current, class: className, ...attributes } = Astro.props;
+---
+
+<a href={href} class:list={['menu-row', className]} aria-current={current} {...attributes}>
+  <Icon name={icon} class="menu-row-icon" />
+  <span class="menu-row-label">{label}</span>
+  <Icon name="chevron_right" class="menu-row-chevron" />
+</a>
+
+<style>
+  .menu-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 3.25rem; /* 52px */
+    padding: 0 var(--space-3) 0 var(--space-4);
+    color: var(--color-ink);
+    font-size: var(--type-size-base);
+    line-height: 1.375;
+    text-decoration: none;
+  }
+
+  .menu-row:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .menu-row:hover,
+  .menu-row[aria-current] {
+    color: var(--color-accent);
+  }
+
+  .menu-row[aria-current] .menu-row-label {
+    text-decoration: underline;
+  }
+
+  .menu-row :global(.menu-row-icon) {
+    flex: none;
+  }
+
+  .menu-row-label {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* The chevron only says the row goes somewhere: secondary, like the icon of a section title. */
+  .menu-row :global(.menu-row-chevron) {
+    flex: none;
+    color: var(--color-text-secondary);
+  }
+</style>
