@@ -28,6 +28,13 @@ export const site = {
     es: 'Juan Manuel Gelay sonriendo, con remera negra, sobre un fondo azul.',
     pt: 'Juan Manuel Gelay sorrindo, de camiseta preta, sobre um fundo azul.',
   },
+  // The image shared by pages without one of their own, such as the home and the lists: public/og/home.jpg.
+  // Its size is in src/layouts/BaseLayout.astro (DEFAULT_OG_IMAGE).
+  ogImageAlt: {
+    en: 'Juan Manuel Gelay smiling, in a black T-shirt, on a dark background. Beside him: "Product Design Manager. Conversational AI & B2B SaaS."',
+    es: 'Juan Manuel Gelay sonriendo, con remera negra, sobre un fondo oscuro. Al lado: "Product Design Manager. Conversational AI & B2B SaaS."',
+    pt: 'Juan Manuel Gelay sorrindo, de camiseta preta, sobre um fundo escuro. Ao lado: "Product Design Manager. Conversational AI & B2B SaaS."',
+  },
   email: 'juanmanuelgelay@gmail.com',
   linkedin: 'https://www.linkedin.com/in/juanmagelay/',
   github: 'https://github.com/juanmagelay',

@@ -40,7 +40,8 @@ const readingMinutes = Math.max(1, Math.round(words / 230));
 
 const dateFormat = new Intl.DateTimeFormat(languages[lang].locale, { dateStyle: 'long', timeZone: 'UTC' });
 
-const og = await getImage({ src: data.ogImage, width: 1200, format: 'jpeg' });
+// 1200px wide, or the original's width if it is smaller: Astro never upscales, and og:image:width must be the real one.
+const og = await getImage({ src: data.ogImage, width: Math.min(1200, data.ogImage.width), format: 'jpeg' });
 
 // The game's facts, in the head's right column like the game UX analyses: its image in the 2:3 frame and a list.
 const gameFacts = data.game && [
@@ -57,7 +58,15 @@ const meta = [
 ];
 ---
 
-<BaseLayout title={data.title} description={data.description} ogImage={og.src} ogType="article" publishedTime={data.pubDate}>
+<BaseLayout
+  title={data.title}
+  description={data.description}
+  ogImage={og.src}
+  ogImageWidth={og.attributes.width}
+  ogImageHeight={og.attributes.height}
+  ogType="article"
+  publishedTime={data.pubDate}
+>
   <article>
     <PageHead title={data.title} dek={data.dek} meta={meta}>
       <Tag class="case-tags" label={t.tagsLabel} items={data.tags.map((tag) => t.tags[tag])} />

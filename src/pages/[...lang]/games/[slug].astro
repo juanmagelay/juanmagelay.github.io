@@ -28,7 +28,8 @@ const { Content } = await render(game.entry);
 const data = game.data;
 const t = ui[lang];
 
-const og = await getImage({ src: data.image, width: 1200, format: 'jpeg' });
+// 1200px wide, or the original's width if it is smaller: Astro never upscales, and og:image:width must be the real one.
+const og = await getImage({ src: data.image, width: Math.min(1200, data.image.width), format: 'jpeg' });
 
 // Play opens the game in a new tab, and the note under it says where. Issue #19.
 const playNoteId = `game-link-note-${game.slug}`;
@@ -39,7 +40,14 @@ const playRel =
 const iconWidths = data.icon ? [...new Set([112, 224, 448].map((width) => Math.min(width, data.icon!.width)))] : [];
 ---
 
-<BaseLayout title={data.title} description={data.description} ogImage={og.src} favicon={data.favicon}>
+<BaseLayout
+  title={data.title}
+  description={data.description}
+  ogImage={og.src}
+  ogImageWidth={og.attributes.width}
+  ogImageHeight={og.attributes.height}
+  favicon={data.favicon}
+>
   <article>
     <PageHead title={data.title} dek={data.description}>
       {
