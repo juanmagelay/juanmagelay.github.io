@@ -33,6 +33,11 @@
   /* Behind a sheet, such as the menu sheet: dark ink at 60% in both themes, so the page dims and never lightens.
      Figma: Scrim. Issue #24. */
   --color-scrim: color-mix(in srgb, var(--color-surface-dark) 60%, transparent);
+
+  /* Marks drawn over a screenshot, such as the numbered outlines of an annotated figure. Screenshots stay light in
+     both themes, and the dark theme's accent is under 3:1 on white, so these keep the light accent and white numbers. */
+  --color-screenshot-mark: #2A44D4;
+  --color-screenshot-mark-text: var(--color-text-on-dark);
 }
 
 /* Theme: follows the visitor's operating system, with no toggle.

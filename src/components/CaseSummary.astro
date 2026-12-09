@@ -1,0 +1,46 @@
+---
+import SpecList from './SpecList.astro';
+
+// A case's 30-second summary (Figma: Case summary, and .case-summary in design/templates/): a bordered box between
+// the head and the body, at the width of the container, so it reads apart from the article. Its title is an h2 in
+// the section title style; the pairs go in rows of three, like the template: role, team and timeline, then the
+// problem, the key decision and the evidence. One column under 48rem. Values can carry **bold** and *italics*.
+interface Props {
+  title: string;
+  items: { label: string; value: string }[];
+}
+
+const { title, items } = Astro.props;
+const rows = Array.from({ length: Math.ceil(items.length / 3) }, (_, index) => items.slice(index * 3, index * 3 + 3));
+---
+
+<section class="container case-summary-section" aria-labelledby="case-summary-title">
+  <div class="case-summary">
+    <h2 class="section-title" id="case-summary-title">{title}</h2>
+    {rows.map((row) => <SpecList class="case-summary-list" items={row} inline />)}
+  </div>
+</section>
+
+<style>
+  .case-summary-section {
+    padding-bottom: var(--space-12);
+  }
+
+  .case-summary {
+    display: grid;
+    gap: var(--space-6);
+    padding: var(--space-6);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+  }
+
+  .case-summary :global(.case-summary-list) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (width < 48rem) {
+    .case-summary :global(.case-summary-list) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

@@ -23,8 +23,9 @@ import {
 } from './design-checks.mjs';
 
 // The controls that are a <button>, by the class that gives each its look and its touch target.
-// Issue #24 added the tab bar's Menu (.tab-item) and the menu sheet's Close (.menu-sheet-close).
-const BUTTON_CONTROLS = ['button', 'tab-item', 'menu-sheet-close'];
+// Issue #24 added the tab bar's Menu (.tab-item) and the menu sheet's Close (.menu-sheet-close); Auronix Portal, the
+// result cards (.result-card, ResultCards.astro).
+const BUTTON_CONTROLS = ['button', 'tab-item', 'menu-sheet-close', 'result-card'];
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const dist = join(root, 'dist');
@@ -192,6 +193,22 @@ for (const file of pages) {
     .map((href) => readFileSync(join(dist, href), 'utf8'));
   const inline = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map(([, css]) => css);
   const css = [...linked, ...inline].join('\n');
+
+  // Scenario: en un texto largo, los captions y lo que se lee como texto dentro de una figura (la leyenda de una
+  // captura anotada, lo que abre cada resultado) se alinean con la columna de texto, y los títulos la llenan como los
+  // párrafos. The alignment itself was checked in Chrome at 360 to 1440px; this keeps the rules that make it.
+  if (html.includes('class="prose')) {
+    test(`${name}: captions and text in figures line up with the text column, and headings fill it`, () => {
+      const rule = (selector) => css.match(new RegExp(`(?:^|[}\\s])${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\{([^}]*)\\}`))?.[1] ?? '';
+      assert.match(rule('.prose'), /container-type:inline-size/, 'The prose is not a container');
+      assert.match(rule('.prose'), /--reading-width:min\(var\(--layout-prose\), ?100cqi\)/);
+      assert.match(rule('.prose figure>figcaption'), /margin-inline:calc\(\(100% - var\(--reading-width\)\) \/ 2\)/);
+      assert.match(rule('.prose h2,.prose h3'), /text-wrap:pretty/, 'Headings are balanced, narrower than the text');
+      for (const name of ['annotated-figure-legend', 'result-cards-panels'].filter((name) => html.includes(`class="${name}`))) {
+        assert.match(css, new RegExp(`\\.${name}\\[data-astro-cid-[\\w-]+\\]\\{[^}]*width:var\\(--reading-width, ?100%\\)`), `${name} is wider than the text`);
+      }
+    });
+  }
 
   // Scenario: las tres familias se sirven desde el propio sitio.
   test(`${name}: each font variable uses its family from the design system`, () => {

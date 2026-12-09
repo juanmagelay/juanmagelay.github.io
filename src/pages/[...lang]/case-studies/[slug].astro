@@ -1,18 +1,25 @@
 ---
+import type { ImageMetadata } from 'astro';
 import { render } from 'astro:content';
 import { getImage } from 'astro:assets';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import PageHead from '../../../components/PageHead.astro';
 import Tag from '../../../components/Tag.astro';
 import FactSheet from '../../../components/FactSheet.astro';
+import CaseSummary from '../../../components/CaseSummary.astro';
+import CaseCard from '../../../components/CaseCard.astro';
 import Lightbox from '../../../components/Lightbox.astro';
+import { firstFigure, importPath } from '../../../lib/first-figure.mjs';
 import { getCaseStudies, type CaseStudy } from '../../../lib/case-studies';
-import { LANGS, langParam, languages, ui } from '../../../i18n.mjs';
+import { home } from '../../../data/home.mjs';
+import { LANGS, langParam, languages, localizePath, ui } from '../../../i18n.mjs';
 
 // /case-studies/<slug>/ for the original, /es/case-studies/<slug>/ and /pt/case-studies/<slug>/ for each translation.
 // The head shows the title, the subtitle, the context and the tags; the body reads like an article: one centered
 // column, the hero as its first figure, h2 sections, paragraphs, lists and figures with captions, so Medium's import
 // keeps the structure. Each page's canonical points to itself (BaseLayout). Issue #21.
+// A case with a summary shows it between the head and the body (CaseSummary.astro). After the article, Next case
+// shows the card of the following case in the list, newest first; the oldest leads back to the newest.
 export async function getStaticPaths() {
   const paths = await Promise.all(
     LANGS.map(async (lang) =>
@@ -41,7 +48,20 @@ const readingMinutes = Math.max(1, Math.round(words / 230));
 const dateFormat = new Intl.DateTimeFormat(languages[lang].locale, { dateStyle: 'long', timeZone: 'UTC' });
 
 // 1200px wide, or the original's width if it is smaller: Astro never upscales, and og:image:width must be the real one.
-const og = await getImage({ src: data.ogImage, width: Math.min(1200, data.ogImage.width), format: 'jpeg' });
+// A case without its own image yet shares the site's default one (BaseLayout).
+const og = data.ogImage && (await getImage({ src: data.ogImage, width: Math.min(1200, data.ogImage.width), format: 'jpeg' }));
+
+// The next case, for the card after the article: the following one in the list, or the newest after the oldest.
+const cases = await getCaseStudies(lang);
+const index = cases.findIndex((item) => item.slug === study.slug);
+const next = cases.length > 1 ? cases[(index + 1) % cases.length] : undefined;
+// Every image a case can import, by project path, to turn the next case's first <Figure> into its card's picture.
+const images = import.meta.glob<ImageMetadata>('/src/assets/**/*.{jpg,jpeg,png,webp,avif,gif}', {
+  eager: true,
+  import: 'default',
+});
+const nextFigure = next && firstFigure(next.entry.body ?? '');
+const nextImage = nextFigure && next.entry.filePath ? images[importPath(next.entry.filePath, nextFigure.source)] : undefined;
 
 // The game's facts, in the head's right column like the game UX analyses: its image in the 2:3 frame and a list.
 const gameFacts = data.game && [
@@ -49,6 +69,15 @@ const gameFacts = data.game && [
   { label: t.game.genre, value: data.game.genre },
   { label: t.game.platform, value: data.game.platform },
   { label: t.game.engine, value: data.game.engine },
+];
+
+// The same fact sheet for a case about a product: an image of it, what it runs on and who uses it. Its name is the
+// context, on the left.
+const productFacts = data.product && [
+  { label: t.product.platform, value: data.product.platform },
+  { label: t.product.channels, value: data.product.channels },
+  { label: t.product.clients, value: data.product.clients },
+  { label: t.product.users, value: data.product.users },
 ];
 
 const meta = [
@@ -61,9 +90,9 @@ const meta = [
 <BaseLayout
   title={data.title}
   description={data.description}
-  ogImage={og.src}
-  ogImageWidth={og.attributes.width}
-  ogImageHeight={og.attributes.height}
+  ogImage={og ? og.src : undefined}
+  ogImageWidth={og ? og.attributes.width : undefined}
+  ogImageHeight={og ? og.attributes.height : undefined}
   ogType="article"
   publishedTime={data.pubDate}
 >
@@ -71,7 +100,10 @@ const meta = [
     <PageHead title={data.title} dek={data.dek} meta={meta}>
       <Tag class="case-tags" label={t.tagsLabel} items={data.tags.map((tag) => t.tags[tag])} />
       {gameFacts && <FactSheet slot="aside" label={t.aboutGame} items={gameFacts} image={data.game?.image} imageAlt={data.game?.imageAlt} />}
+      {productFacts && <FactSheet slot="aside" label={t.aboutProduct} items={productFacts} image={data.product?.image} imageAlt={data.product?.imageAlt} />}
     </PageHead>
+
+    {data.summary && <CaseSummary title={data.summary.title} items={data.summary.items} />}
 
     <div class="container container-reading article-body">
       <div class="prose">
@@ -80,13 +112,36 @@ const meta = [
       {data.credits && <p class="article-credits">{data.credits}</p>}
     </div>
   </article>
+
+  {
+    next && (
+      <section class="container next-case" aria-labelledby="next-case-title">
+        <h2 class="section-title" id="next-case-title">{t.nextCase}</h2>
+        <CaseCard
+          id="next-case"
+          title={next.data.title}
+          summary={next.data.description}
+          highlights={next.data.highlights}
+          meta={`${next.data.context.label} · ${next.data.year}`}
+          tags={next.data.tags.map((tag) => t.tags[tag])}
+          tagsLabel={t.tagsLabel}
+          href={localizePath(`/case-studies/${next.slug}/`, lang)}
+          cta={home[lang].readCaseStudy}
+          image={nextImage}
+          imageAlt={nextFigure?.alt}
+          location="next-case"
+        />
+      </section>
+    )
+  }
   <Lightbox />
 </BaseLayout>
 
 <style>
   /* Optical alignment: the list moves left by a tag's inner padding and border (0.625rem + 1px, see Tag.astro), so
-     the text of the tags lines up with the spec list above instead of their outline. */
-  :global(.page-head-text) > :global(.case-tags) {
+     the text of the tags lines up with the spec list above instead of their outline. Both classes, so it outweighs
+     Tag.astro's margin: 0, which the production build loads after this rule. */
+  :global(.page-head-text) > :global(.tag-list.case-tags) {
     max-width: var(--layout-prose);
     margin-top: var(--space-6);
     margin-left: calc(-0.625rem - 1px);
@@ -94,6 +149,22 @@ const meta = [
 
   .article-body {
     padding-bottom: var(--space-16);
+  }
+
+  /* The line above Next case spans the content, not the gutters, as in the template. */
+  .next-case {
+    padding-bottom: var(--space-16);
+  }
+
+  .next-case::before {
+    content: '';
+    display: block;
+    margin-bottom: var(--space-16);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .next-case .section-title {
+    margin-bottom: var(--space-6);
   }
 
   .article-credits {

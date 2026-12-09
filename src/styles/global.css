@@ -146,8 +146,19 @@ strong {
 
 /* Long-form reading (articles, case studies) */
 .prose {
+  /* The column the text reads in, for what reads as text inside a figure that is wider or narrower than it, such as
+     a caption: the prose is a container, so --reading-width is its text column, 42rem or less on a narrow screen. */
+  container-type: inline-size;
+  --reading-width: min(var(--layout-prose), 100cqi);
   font-size: var(--type-size-lead);
   line-height: var(--type-leading-body);
+}
+
+/* Captions line up with the text column on both sides, under a figure wider or narrower than it. */
+.prose figure > figcaption {
+  width: var(--reading-width);
+  max-width: none;
+  margin-inline: calc((100% - var(--reading-width)) / 2);
 }
 
 .prose > * {
@@ -160,6 +171,13 @@ strong {
 
 .prose > :first-child {
   margin-top: 0;
+}
+
+/* Headings wrap like the paragraphs (p, li): each line fills the text column and only gives up a word so the last
+   line isn't a word alone. The base balance splits a heading into even lines, narrower than the text. */
+.prose h2,
+.prose h3 {
+  text-wrap: pretty;
 }
 
 .prose h2 {

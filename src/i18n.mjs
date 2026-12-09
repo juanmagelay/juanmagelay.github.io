@@ -113,9 +113,12 @@ export const ui = {
     types: { playable: 'Playable game', analysis: 'Game UX analysis', academic: 'Academic project', personal: 'Personal project' },
     meta: { type: 'Type', context: 'Context', published: 'Published', readingTime: 'Reading time' },
     aboutGame: 'About the game',
+    aboutProduct: 'About the product',
     // The /case-studies/ list and the tags of each case. Issue #21.
     caseStudiesTitle: 'Case studies',
     caseStudiesIntro: "Projects I've worked on, from the problem to the result.",
+    // The section that closes each case with the card of the next one (the case pages, design/templates).
+    nextCase: 'Next case',
     tagsLabel: 'Topics',
     // Read after the label of a link that opens in a new tab, for screen readers only.
     opensInNewTab: '(opens in a new tab)',
@@ -137,6 +140,8 @@ export const ui = {
     play: 'Play',
     viewCode: 'View the code',
     game: { name: 'Game', developer: 'Developer', released: 'Released', genre: 'Genre', platform: 'Platform', engine: 'Engine' },
+    // The fact sheet of a case about a product, such as Auronix Portal.
+    product: { platform: 'Platform', channels: 'Channels', clients: 'Clients', users: 'Users' },
     notFound: {
       title: 'Page not found',
       heading: "This page doesn't exist",
@@ -177,8 +182,10 @@ export const ui = {
     types: { playable: 'Juego jugable', analysis: 'Análisis de UX de videojuegos', academic: 'Proyecto académico', personal: 'Proyecto personal' },
     meta: { type: 'Tipo', context: 'Contexto', published: 'Publicado', readingTime: 'Tiempo de lectura' },
     aboutGame: 'Sobre el juego',
+    aboutProduct: 'Sobre el producto',
     caseStudiesTitle: 'Casos de estudio',
     caseStudiesIntro: 'Proyectos en los que trabajé, del problema al resultado.',
+    nextCase: 'Siguiente caso',
     tagsLabel: 'Temas',
     opensInNewTab: '(se abre en una pestaña nueva)',
     enlargeImage: 'Ampliar imagen',
@@ -197,6 +204,7 @@ export const ui = {
     play: 'Jugar',
     viewCode: 'Ver el código',
     game: { name: 'Juego', developer: 'Desarrolladora', released: 'Lanzamiento', genre: 'Género', platform: 'Plataforma', engine: 'Motor' },
+    product: { platform: 'Plataforma', channels: 'Canales', clients: 'Clientes', users: 'Usuarios' },
     notFound: {
       title: 'Página no encontrada',
       heading: 'Esta página no existe',
@@ -235,8 +243,10 @@ export const ui = {
     types: { playable: 'Jogo jogável', analysis: 'Análise de UX de games', academic: 'Projeto acadêmico', personal: 'Projeto pessoal' },
     meta: { type: 'Tipo', context: 'Contexto', published: 'Publicado', readingTime: 'Tempo de leitura' },
     aboutGame: 'Sobre o jogo',
+    aboutProduct: 'Sobre o produto',
     caseStudiesTitle: 'Estudos de caso',
     caseStudiesIntro: 'Projetos em que trabalhei, do problema ao resultado.',
+    nextCase: 'Próximo caso',
     tagsLabel: 'Temas',
     opensInNewTab: '(abre em uma nova aba)',
     enlargeImage: 'Ampliar imagem',
@@ -255,6 +265,7 @@ export const ui = {
     play: 'Jogar',
     viewCode: 'Ver o código',
     game: { name: 'Jogo', developer: 'Desenvolvedora', released: 'Lançamento', genre: 'Gênero', platform: 'Plataforma', engine: 'Motor' },
+    product: { platform: 'Plataforma', channels: 'Canais', clients: 'Clientes', users: 'Usuários' },
     notFound: {
       title: 'Página não encontrada',
       heading: 'Esta página não existe',

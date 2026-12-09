@@ -2,6 +2,10 @@
 // A table of figures in the body of an article, from the design system's table (.ai-log in
 // design/templates/styles.css): header in the data font, 1px rules, figures right-aligned and words left-aligned. The first cell of each row names the row. On a narrow screen it scrolls sideways inside a
 // region that takes keyboard focus. Medium's import does not keep tables. Issue #21.
+// Optional: `tags` put a tag after a row's name, such as "Priority 1 (Q4 2024)": outlined in the accent, or filled in
+// it, with the row's name in the accent too, for the rows the text is about. The palette has one hue, so fill and
+// outline tell them apart, and both stay above 4.5:1 in the light and dark themes. `footer` is a total row; and
+// `note` is a visible caption under the table, like a figure's, while `caption` keeps naming it for screen readers.
 interface Column {
   label: string;
   /** "right" for a column of figures. */
@@ -10,14 +14,30 @@ interface Column {
   muted?: boolean;
 }
 
+interface Tag {
+  /** The row it goes on, by its place in `rows`. */
+  row: number;
+  /** Its text, such as "Priority 1 (Q4 2024)". */
+  label: string;
+  /** Filled in the accent, with the row's name in the accent: for the rows the text is about. */
+  strong?: boolean;
+}
+
 interface Props {
   /** Names the table for screen readers. */
   caption: string;
   columns: Column[];
   rows: string[][];
+  /** Tags after the names of some rows, such as the priority each one got. */
+  tags?: Tag[];
+  /** A total row, in the same columns. */
+  footer?: string[];
+  /** A visible caption under the table. */
+  note?: string;
 }
 
-const { caption, columns, rows } = Astro.props;
+const { caption, columns, rows, tags = [], footer, note } = Astro.props;
+const tagOf = (row: number) => tags.find((tag) => tag.row === row);
 const id = `table-${caption
   .toLowerCase()
   .normalize('NFD')
@@ -25,11 +45,15 @@ const id = `table-${caption
   .replace(/^-|-$/g, '')}`;
 const isNumber = (index: number) => columns[index]?.align === 'right';
 const isMuted = (index: number) => columns[index]?.muted === true;
+// Below 640px each row keeps its figures on the name's line, so the grid needs one column per column of figures.
+const numberColumns = Math.max(1, columns.filter((column) => column.align === 'right').length);
+const Wrapper = note ? 'figure' : 'div';
 ---
 
 <!-- The explicit roles keep the table a table for screen readers when the layout changes below 640px. -->
+<Wrapper class:list={[note && 'data-table-figure']}>
 <div class="table-wrap" role="region" aria-labelledby={id} tabindex="0">
-  <table class="data-table" role="table">
+  <table class="data-table" role="table" style={`--number-columns: ${numberColumns}`}>
     <caption id={id} class="visually-hidden">{caption}</caption>
     <thead role="rowgroup">
       <tr role="row">
@@ -44,12 +68,20 @@ const isMuted = (index: number) => columns[index]?.muted === true;
     </thead>
     <tbody role="rowgroup">
       {
-        rows.map((row) => (
-          <tr role="row">
+        rows.map((row, rowIndex) => (
+          <tr role="row" class:list={[tagOf(rowIndex)?.strong && 'is-marked']}>
             {row.map((cell, index) =>
               index === 0 ? (
                 <th scope="row" role="rowheader">
-                  {cell}
+                  {tagOf(rowIndex) ? (
+                    <span class="data-table-name">
+                      {cell}
+                      {' '}
+                      <span class:list={['data-table-tag', tagOf(rowIndex)?.strong && 'is-strong']}>{tagOf(rowIndex)?.label}</span>
+                    </span>
+                  ) : (
+                    cell
+                  )}
                 </th>
               ) : (
                 <td role="cell" class:list={[isNumber(index) && 'is-number', isMuted(index) && 'is-muted']}>
@@ -61,8 +93,29 @@ const isMuted = (index: number) => columns[index]?.muted === true;
         ))
       }
     </tbody>
+    {
+      footer && (
+        <tfoot role="rowgroup">
+          <tr role="row">
+            {footer.map((cell, index) =>
+              index === 0 ? (
+                <th scope="row" role="rowheader">
+                  {cell}
+                </th>
+              ) : (
+                <td role="cell" class:list={[isNumber(index) && 'is-number', isMuted(index) && 'is-muted']}>
+                  {cell}
+                </td>
+              )
+            )}
+          </tr>
+        </tfoot>
+      )
+    }
   </table>
 </div>
+{note && <figcaption class="data-table-note">{note}</figcaption>}
+</Wrapper>
 
 <style>
   .table-wrap {
@@ -97,8 +150,60 @@ const isMuted = (index: number) => columns[index]?.muted === true;
     font-weight: 400;
   }
 
-  .data-table tbody th {
+  .data-table tbody th,
+  .data-table tfoot th,
+  .data-table tfoot td {
     font-weight: 600;
+  }
+
+  /* The total row closes the table under a rule in ink. */
+  .data-table tfoot th,
+  .data-table tfoot td {
+    border-top: 1px solid var(--color-ink);
+    border-bottom: 0;
+  }
+
+  /* A row's tag, in the style of Tag.astro: outlined in the accent. A strong one is filled in it, and its row's name
+     turns accent too. */
+  .data-table tr.is-marked th {
+    color: var(--color-accent);
+  }
+
+  /* The name and its tag side by side; a tag that doesn't fit drops under the name, aligned with it. */
+  .data-table-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .data-table-tag {
+    padding: 0 var(--space-2);
+    border: 1px solid var(--color-accent);
+    border-radius: var(--radius-pill);
+    color: var(--color-accent);
+    font-family: var(--font-data);
+    font-size: var(--type-size-meta);
+    font-weight: 400;
+    line-height: 1.6;
+    white-space: nowrap;
+  }
+
+  .data-table-tag.is-strong {
+    background: var(--color-accent);
+    color: var(--color-paper);
+  }
+
+  /* As wide as the text column, with its caption under it like a figure's. */
+  .data-table-figure {
+    margin-block: var(--space-12);
+  }
+
+  .data-table-note {
+    margin-top: var(--space-3);
+    color: var(--color-text-secondary);
+    font-size: var(--type-size-sm);
+    line-height: 1.5;
   }
 
   /* A column of details reads after the figure, one step back. */
@@ -117,7 +222,8 @@ const isMuted = (index: number) => columns[index]?.muted === true;
      The column headers stay for screen readers only. */
   @media (width < 40rem) {
     .data-table,
-    .data-table tbody {
+    .data-table tbody,
+    .data-table tfoot {
       display: block;
       min-width: 0;
     }
@@ -131,18 +237,26 @@ const isMuted = (index: number) => columns[index]?.muted === true;
       white-space: nowrap;
     }
 
-    .data-table tbody tr {
+    .data-table tbody tr,
+    .data-table tfoot tr {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, 1fr) repeat(var(--number-columns), auto);
       column-gap: var(--space-4);
       padding-block: var(--space-3);
       border-bottom: 1px solid var(--color-border);
     }
 
-    .data-table tbody th,
-    .data-table tbody td {
-      padding: 0;
+    .data-table tfoot tr {
+      border-top: 1px solid var(--color-ink);
       border-bottom: 0;
+    }
+
+    .data-table tbody th,
+    .data-table tbody td,
+    .data-table tfoot th,
+    .data-table tfoot td {
+      padding: 0;
+      border: 0;
     }
 
     .data-table tbody td:not(.is-number) {

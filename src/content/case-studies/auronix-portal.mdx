@@ -1,0 +1,324 @@
+---
+# The file name sets the URL: /case-studies/auronix-portal/
+# Do not rename it after publishing. This case is not published on Medium.
+# The text is Juanma's final version, as he wrote it. "At a glance" lives in `summary`, shown as a box between the
+# head and the body (CaseSummary.astro); `highlights` are the facts on the case's card.
+# The screenshots are of Auronix Portal with fictional data (Aurobanco and Aurotelco are made-up clients). The ticket
+# table comes from his classification of the 2024 tickets, and the monthly chart from the Portal's events in Amplitude.
+# The cover, the hero and the card's picture, and its upright version in the fact sheet were made with Gemini Pro
+# from the screenshots. `product` is the fact sheet in the head's right column, as the game's in El Diablo y
+# Florentino. Auronix Send was still running for SMS and email in December 2026: the text says so with that date, so
+# it stays true after Send is shut down. "At a glance" takes **bold** and *italics* (SpecList.astro, `inline`).
+# "More than four platforms", as in his CV: Auronix Send, Flows and Hub, Build (where Delivery made bot changes) and
+# the metrics tools (Google Data Studio, Qlik Sense). The Portal replaces them in full for the use cases it covers.
+# Delivery still uses Build, now for more complex changes: never write that Build was replaced or retired.
+# The table's tags, as he gave them: Priority 1 shipped in October 2024 ("until October 2024" in Decision 1) and
+# covered the three prioritized types plus Add a branch (63%); Priority 2 (Q1 2025) menus; Priority 3 (Q2 2025) agent
+# handoffs and adding and removing messages, in the client's own flows only. The rest weren't taken: too much effort
+# for the return.
+
+title: 'Auronix Portal: from tickets to self-service'
+dek: 'How at Auronix we let clients handle on their own the most frequent requests they used to send the Delivery team by ticket.'
+description: "How I moved metrics and bot changes from Auronix's backlog to a platform enterprise clients use on their own."
+context:
+  label: 'Auronix product'
+  value: 'Auronix Portal'
+tags: [product-design, ux-research, product-strategy]
+year: 2026
+pubDate: 2026-12-09
+ogImage: ../../assets/case-studies/auronix-portal/cover.jpg
+credits: 'Screenshots of Auronix Portal, with fictional data, and a cover made from them with Gemini Pro.'
+product:
+  platform: 'Web'
+  channels: 'WhatsApp, SMS and email'
+  clients: 'Large companies in Mexico, mostly banks, retailers and telcos'
+  users: '769 people from 86 client companies (B2B) in the last 12 months'
+  image: ../../assets/case-studies/auronix-portal/cover-portrait.jpg
+  imageAlt: "The cover, upright: a phone with a WhatsApp message from a fictional telco, in front of the Portal's home and a bot flow drawn as a tree, over a dark background with a blue glow."
+summary:
+  title: 'At a glance'
+  items:
+    - label: 'Role'
+      value: '**Design lead for the Portal** (UX Lead, then UX Manager). I designed it at first, then worked with a UI Designer on my team to keep iterating on it to this day.'
+    - label: 'Team'
+      value: "A four-person front-end and UX squad (2023 to 2024), then the Inbound and Outbound product teams. We set priorities with the VP of Product and, from late 2024, with the teams' product owner."
+    - label: 'Timeline'
+      value: 'March 2023 to December 2026.'
+    - label: 'Problem'
+      value: 'Enterprise clients in Mexico ran their WhatsApp operation across three separate platforms. Metrics dashboards were built by hand for each client, so most clients had none, and **any change to a bot, even one line of text, meant filing a ticket** with Auronix. The lack of *self-service* was costing Auronix tenders.'
+    - label: 'Key decision'
+      value: '**Let support tickets set the self-service roadmap.** I classified three months of tickets into 12 request types, and the VP of Product and I started with the ones that carried the most volume.'
+    - label: 'Evidence'
+      value: "The Portal replaced more than four platforms, in full for the use cases it covers. Auronix Hub was shut down for clients in 2025 and Auronix Flows was retired. As of December 2026, clients use Auronix Send only for SMS and email. **Every client now has metrics**, up from fewer than 1 in 10. In 2026, client users saved **a median of 32 changes a month** to their own bots, above the 17 a month we set as the *success bar* in 2024."
+highlights:
+  - '+4 platforms folded into the Portal'
+  - 'Metrics for every client, up from fewer than 1 in 10'
+  - '32 bot changes a month made by clients, against a goal of 17'
+---
+
+import Figure from '../../components/Figure.astro';
+import AnnotatedFigure from '../../components/AnnotatedFigure.astro';
+import FigureGrid from '../../components/FigureGrid.astro';
+import DataTable from '../../components/DataTable.astro';
+import BarChart from '../../components/BarChart.astro';
+import BeforeAfter from '../../components/BeforeAfter.astro';
+import PullQuote from '../../components/PullQuote.astro';
+import ResultCards from '../../components/ResultCards.astro';
+import cover from '../../assets/case-studies/auronix-portal/cover.jpg';
+import portalHome from '../../assets/case-studies/auronix-portal/portal-home.png';
+import botMetricsFirstVersion from '../../assets/case-studies/auronix-portal/bot-metrics-first-version.png';
+import botMetricsMetabase from '../../assets/case-studies/auronix-portal/bot-metrics-metabase.png';
+import flowEditor from '../../assets/case-studies/auronix-portal/flow-editor.png';
+import messageEditor from '../../assets/case-studies/auronix-portal/message-editor.png';
+
+<Figure
+  src={cover}
+  loading="eager"
+  alt="A cover made from screenshots of the Portal: its home, in Spanish, in a browser window over a dark background with a blue glow. Behind it, a fictional telco's bot flow drawn as a tree; in front, a phone shows a WhatsApp message from that telco."
+/>
+
+## The problem
+
+Auronix sells WhatsApp Business messaging to large companies in Mexico, mostly banks, retailers and telcos. When I joined in March 2023, a client's WhatsApp operation was spread across three platforms: Auronix Send, to send templates, SMS and email; Auronix Flows, to edit the text of bot messages; and Auronix Hub, to configure Meta accounts and create templates.
+
+Everything else went through Auronix:
+
+- **Metrics.** A few clients had dashboards, built by hand by different people, in different tools such as Google Data Studio and Qlik Sense, with different criteria. Most clients had none.
+- **Bot changes.** Adding a branch to a bot, or changing a single line of text, meant filing a ticket. Delivery made the change with internal tools such as Build.
+- **Sales.** Large companies expected to manage their own messaging. The lack of self-service was costing Auronix tenders.
+
+My brief was to build a self-service platform. It became Auronix Portal, a name the UX team defined with marketing. One of the first things we changed, also with marketing, was the naming: Calixta Send and Calixta Hub became Auronix Send and Auronix Hub. We also adapted their styles so all the experiences could live together in one platform.
+
+<BeforeAfter
+  before={{
+    label: 'Before, in 2023',
+    groups: [
+      {
+        label: 'Three platforms',
+        items: [
+          { name: 'Auronix Send', text: 'To send templates, SMS and email' },
+          { name: 'Auronix Flows', text: 'To edit the text of bot messages' },
+          { name: 'Auronix Hub', text: 'To configure Meta accounts and create templates' },
+        ],
+      },
+      {
+        label: 'By ticket to Auronix',
+        items: [
+          { name: 'Metrics', text: 'Dashboards built by hand in Data Studio or Qlik, for a few clients' },
+          { name: 'Bot changes', text: 'Made by Delivery with tools such as Build' },
+        ],
+      },
+    ],
+  }}
+  after={{
+    label: 'After, in 2026',
+    groups: [
+      {
+        label: 'One platform',
+        highlight: true,
+        items: [{ name: 'Auronix Portal', text: 'WhatsApp templates and sending, the bot editor and metrics for every client' }],
+      },
+      {
+        label: 'By ticket to Auronix',
+        items: [{ name: 'Complex bot changes', text: 'The largest accounts still ask Auronix for them' }],
+      },
+    ],
+  }}
+  caption="From more than four platforms and work by ticket to the Portal."
+/>
+
+## Decision 1: metrics before bot editing
+
+**The brief:** Build a self-service platform. Support tickets pointed to letting clients edit and create their own bot flows.
+
+**What clients needed most:** Through customer success managers, clients kept asking for metrics on the bots they already had running, so they could make decisions. Dashboards were built by hand, one client at a time, so most clients had none.
+
+**The call, with the VP of Product:** Ship metrics first.
+
+<PullQuote quote="Seeing their own data was self-service too, and it was the urgent part." />
+
+<FigureGrid
+  columns={2}
+  images={[
+    {
+      src: botMetricsFirstVersion,
+      label: 'First version',
+      alt: "The first version of bot metrics, a custom Portal section in Spanish. Filters for the dates, the bot and the channel, and a button to generate a full report, sit over four tabs: Objectives, General, Sales and Marketing. The Objectives tab lists the answers users chose, with the line, the message, the date and the answer, such as adding a product to the cart and going on shopping. Under it, 356 abandoned chats and a bar chart of the five messages where users dropped out most.",
+    },
+    {
+      src: botMetricsMetabase,
+      label: 'Now, in Metabase',
+      alt: "Bot metrics now, in Metabase embedded in the Portal, in Spanish, for a fictional bank called Aurobanco. Filters for the bot and the dates, October 1 to November 1, 2025, sit over four figures: 86,656 conversations, 2,708 conversations a day on average, 67,837 users and 2,359 users a day on average. Under them, a line chart of conversations and users by day peaks at 11.2 thousand on October 15.",
+    },
+  ]}
+  caption="Bot metrics in the Portal: first built as a custom section, and now in Metabase embedded in the Portal."
+/>
+
+**What it cost:** Clients kept filing a ticket for every change to their bots until October 2024.
+
+## Decision 2: let support tickets set the roadmap
+
+**The question:** Once clients had their metrics, which bot changes should they be able to make on their own first?
+
+**What I did:** I classified three months of support and Delivery tickets (193 tickets, June to August 2024) into 12 request types and talked with the support and operations teams. We also sent a survey to clients and benchmarked four bot editors: Yalo, Salesforce Einstein Bots, Gupshup and Blip. Three request types made up 52% of the tickets: text, image and URL changes (26%), templates that route to a bot flow (13%) and surveys (13%).
+
+<DataTable
+  caption="Request types in support and Delivery tickets, June to August 2024"
+  columns={[{ label: 'Request type' }, { label: 'Tickets', align: 'right' }, { label: 'Share', align: 'right' }]}
+  rows={[
+    ['Text, image and URL changes', '50', '26%'],
+    ['Templates that route to a bot flow', '26', '13%'],
+    ['Surveys', '25', '13%'],
+    ['Add a branch', '21', '11%'],
+    ['Change a menu, WhatsApp Flow or list', '19', '10%'],
+    ['Add a handoff to an agent', '18', '9%'],
+    ["Change a message's logic", '10', '5%'],
+    ['Add an FAQ branch', '8', '4%'],
+    ['Change wait times', '6', '3%'],
+    ['Remove a message from a branch', '5', '3%'],
+    ['Change a data source (catalog)', '3', '2%'],
+    ['Add a message to a branch', '2', '1%'],
+  ]}
+  footer={['Total', '193', '100%']}
+  tags={[
+    { row: 0, label: 'Priority 1 (Q4 2024)', strong: true },
+    { row: 1, label: 'Priority 1 (Q4 2024)', strong: true },
+    { row: 2, label: 'Priority 1 (Q4 2024)', strong: true },
+    { row: 3, label: 'Priority 1 (Q4 2024)', strong: true },
+    { row: 4, label: 'Priority 2 (Q1 2025)' },
+    { row: 5, label: 'Priority 3 (Q2 2025)' },
+    { row: 9, label: 'Priority 3 (Q2 2025)' },
+    { row: 11, label: 'Priority 3 (Q2 2025)' },
+  ]}
+  note="The 12 request types in 193 support and Delivery tickets, June to August 2024, by volume. Each tag shows the priority a type got and the quarter it reached the Portal. Adding and removing messages work only in flows the client created. We didn't take the types with no tag: the effort was too high for the return."
+/>
+
+**The call, with the VP of Product:** Start with those three, with one change. Instead of a survey builder, we built branch creation. A new branch can be a survey, so one feature covered two request types, and the first three capabilities covered requests behind 63% of the tickets.
+
+<Figure
+  src={flowEditor}
+  alt="The bot editor in Spanish, with the flows of a fictional telco called Aurotelco. On the left, the client's own flows, each with its status, draft, publishing or published, and an open menu to edit, delete, manage variables or see the version history. On the right, the selected flow as a tree: a message offers a promotion and branches into two answers, accept it or talk to a human agent."
+  caption="Branch creation, in a later version of the editor: a client's own flow, with a branch for each answer, one of them a handoff to a human agent."
+/>
+
+**What it cost:** Changes to menus and agent handoffs kept going through tickets until the first half of 2025, and changes to a message's logic still go through Delivery.
+
+**Testing it.** My designer and I ran usability tests with analysts from client companies. In the first round, 3 of 3 participants found bot editing without instructions in under 20 seconds and changed a message on their own. They also struggled to find the message they wanted: two scrolled the message list instead of using search, and alphabetical labels got in the way. Recruiting enterprise clients for the rest of the tests took several weeks.
+
+<Figure
+  src={messageEditor}
+  alt="The bot editor in Spanish, editing a message in a predefined flow of a fictional telco called Aurotelco. On the left, the flow's messages, a search field and a note that clients can only change the visible text. In the middle, the message's header, body and footer, with formatting tools. On the right, a preview of the message as it shows in WhatsApp, and a button to publish the changes."
+  caption="Changing a message's text, with a preview of how it shows in WhatsApp."
+/>
+
+**A constraint I worked with.** The Inbound team's engineering manager chose to move the existing bot editor into the Portal as it was. That carried over the old editor's search problems, which we then worked on as a separate discovery track.
+
+## Decision 3: set the bar before building, and measure it ourselves
+
+**The call:** We asked the developers for one thing: install Amplitude and Google Tag Manager across the Portal. From then on, my team added the event tags we needed and built internal dashboards in Amplitude to check our hypotheses with numbers. Bot self-service had to compete with other opportunities in the semester's prioritization.
+
+<PullQuote quote="I submitted the proposal and wrote the success bar into it: clients would make 17 changes a month on their own, the volume Delivery was handling by ticket." />
+
+## Results
+
+<ResultCards
+  results={[
+    {
+      word: 'Platforms',
+      metric: '+4 → 1',
+      metricLabel: 'More than four platforms in one',
+      label: 'One platform in place of more than four.',
+      text: 'For the use cases it covers, the Portal fully replaced more than four platforms: Auronix Send, Flows and Hub, which clients used; Build, where Delivery made the bot changes clients now make on their own; and Google Data Studio and Qlik Sense, where a few clients had metrics dashboards. Delivery still uses Build, now for more complex changes. Auronix Hub was shut down for clients in 2025 and Auronix Flows was retired. As of December 2026, clients use Auronix Send only for SMS and email.',
+    },
+    {
+      word: 'Metrics',
+      metric: 'Every client, up from fewer than 1 in 10',
+      label: 'Metrics for every client.',
+      text: 'Before the Portal, fewer than 1 in 10 clients had a metrics dashboard. Today every client has metrics in the Portal.',
+    },
+    {
+      word: 'Self-service',
+      metric: 'A median of 32 changes a month, against a goal of 17',
+      label: 'Clients change their own bots.',
+      text: 'From January to November 2026, client users saved a median of 32 changes a month, above the bar of 17. Eight of 11 months cleared it.',
+    },
+    {
+      word: 'Repeat',
+      metric: '5 of 11 companies edited in two or more months',
+      label: 'Repeat use.',
+      text: "11 client companies edited their own bots in the last 12 months, and 5 of them did it in two or more months. During Buen Fin 2026, Mexico's national sales weekend, 2 companies updated their bots on their own.",
+    },
+    {
+      word: 'Reach',
+      metric: '769 people from 86 client companies',
+      label: 'Reach.',
+      text: "769 people from 86 client companies used the Portal in the last 12 months. Not millions, since it's B2B: each of them solves what they need on the spot, instead of filing a ticket and waiting for Auronix to deliver and test it.",
+    },
+    {
+      word: 'Coverage',
+      metric: 'Changes behind over 80% of the 2024 tickets',
+      label: 'Coverage.',
+      text: 'Clients can now make on their own the kinds of change behind more than 80% of the 2024 tickets. The bot editor lets them change text, images and documents, add and remove messages, build menus, route conversations to human agents, connect buttons in templates they create to new flows, start a flow from a keyword, reuse WhatsApp Flows built by Auronix, and mark a message as meeting a business goal.',
+    },
+  ]}
+/>
+
+<AnnotatedFigure
+  src={portalHome}
+  alt="The home of Auronix Portal, in Spanish, greeting a fictional user called Pedro. Under tabs for WhatsApp, email and SMS, two rows of cards: Campaigns, to manage, send, monitor and measure templates, and Bots, with the available bots, bot metrics, FAQ metrics and clustering. On the right, a blue banner invites the user to create a carousel, beside a 3D robot. A sidebar on the left has an icon for each section."
+  marks={[
+    { x: 136, y: 397, width: 286, height: 321, name: 'Template management.', text: 'Creating templates, which clients did in Auronix Hub.' },
+    { x: 430, y: 397, width: 286, height: 321, name: 'Send templates.', text: 'Sending WhatsApp templates, which clients did in Auronix Send.' },
+    { x: 136, y: 814, width: 286, height: 321, name: 'Available bots.', text: 'Editing their own bots, which took Auronix Flows for text and a ticket for anything else.' },
+    { x: 430, y: 814, width: 286, height: 321, name: 'Bot metrics.', text: 'Metrics for every client, where only a few had dashboards, built by hand.' },
+  ]}
+  caption="The Portal's home: four things clients did in the legacy platforms or by ticket, now in one place."
+/>
+
+<BarChart
+  unit="changes"
+  max={100}
+  ticks={[0, 25, 50, 75, 100]}
+  labelUnder={17}
+  references={[
+    { value: 17, label: 'Goal: 17 a month' },
+    { value: 32, label: 'Median: 32 a month', dashed: true },
+  ]}
+  data={[
+    { short: 'Jan', name: 'January 2026', value: 25 },
+    { short: 'Feb', name: 'February 2026', value: 92 },
+    { short: 'Mar', name: 'March 2026', value: 50 },
+    { short: 'Apr', name: 'April 2026', value: 16 },
+    { short: 'May', name: 'May 2026', value: 11 },
+    { short: 'Jun', name: 'June 2026', value: 13 },
+    { short: 'Jul', name: 'July 2026', value: 87 },
+    { short: 'Aug', name: 'August 2026', value: 32 },
+    { short: 'Sep', name: 'September 2026', value: 29 },
+    { short: 'Oct', name: 'October 2026', value: 72 },
+    { short: 'Nov', name: 'November 2026', value: 52 },
+  ]}
+  caption="Changes client users saved to their own bots each month in 2026. Source: Amplitude."
+/>
+
+## What didn't go as planned
+
+Self-service didn't replace Auronix's consultative model, and it wasn't meant to. Clients took to editing text: that's where the 32 changes a month come from. Five client companies created 24 branches.
+
+In the 2024 interviews, clients told us they wanted to make simple, frequent changes themselves and leave complex ones to Auronix. And Auronix sells itself as a partner that designs and builds alongside its clients, so the largest accounts still ask Auronix for complex changes.
+
+<PullQuote quote="A conclusion I came to over these years: There's no need to offer self-service for everything a client wants to create." />
+
+## My role
+
+- Designed the Portal from its first version.
+- Created the Auronix Design System from scratch while building the Portal: a styleguide and component and UI libraries in Figma.
+- Led a UI Designer who was already at Auronix when I joined, junior then and now a mid-level product designer.
+- Classified the tickets, and ran the interviews and usability tests with my designer.
+- Set priorities with the VP of Product and, from late 2024, with the product owner of the Inbound and Outbound teams.
+- Worked with the engineers who built it: a four-person front-end and UX squad in 2023 and 2024, then the Inbound and Outbound teams.
+
+## Looking back
+
+- **What keeps working:** The Portal in place of more than four separate platforms, metrics for every client, and a team that tags events and checks its hypotheses in Amplitude.
+- **What I'd do again:** Let tickets set the roadmap, and write the success bar down before building.
+- **What I'd do differently:** Go straight to embedded Metabase for metrics. We first built bot metrics, template performance and marketing performance as custom Portal sections, and building them, maintaining them and adding each new chart took a lot of time and resources. We've since moved bot metrics to Metabase embedded in the Portal, template performance is moving now, and we folded marketing performance into template performance for each channel: WhatsApp, SMS and email. Clients still see only their own data, inside the Portal and behind its login.

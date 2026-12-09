@@ -91,8 +91,11 @@ for (const { path, html } of details) {
     for (const figure of figures) {
       const link = zoomLinks(figure)[0];
       const caption = figure.match(/<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/)?.[1];
+      // In a pair of screenshots (FigureGrid), the first one's label comes first, so the open image says which it is.
+      const label = figure.match(/<p\b[^>]*class="[^"]*\bfigure-grid-label\b[^"]*"[^>]*>([\s\S]*?)<\/p>/)?.[1];
+      const expected = [label, caption].filter((text) => text !== undefined).map(stripTags).join('. ');
       if (!link) continue;
-      assert.equal(attribute(link.tag, 'data-lightbox-caption'), caption === undefined ? undefined : stripTags(caption));
+      assert.equal(attribute(link.tag, 'data-lightbox-caption'), expected || undefined);
     }
   });
 

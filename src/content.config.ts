@@ -97,9 +97,12 @@ const gamesTranslations = defineCollection({
 
 // Case studies in /case-studies/: the English original of each case, published at /case-studies/<file name>/.
 // Issue #21. The first <Figure> is the hero and the case's thumbnail in /case-studies/ (src/lib/first-figure.mjs);
-// ogImage is its og:image, usually the same file. `dek` is the subtitle under the title; `description` is the
-// meta description and the text of the case's row. Tags are keys from CASE_STUDY_TAGS; each language names them
-// in src/i18n.mjs (ui.tags).
+// ogImage is its og:image, usually the same file; without one, the page shares the site's default image until the
+// case has its own (npm test asks for it). `dek` is the subtitle under the title; `description` is the meta
+// description, the text of the case's row and the summary of its card. Tags are keys from CASE_STUDY_TAGS; each
+// language names them in src/i18n.mjs (ui.tags).
+const caseSummary = z.object({ title: z.string(), items: z.array(z.object({ label: z.string(), value: z.string() })).min(1) });
+
 const caseStudies = defineCollection({
   loader: glob({ pattern: '*.{md,mdx}', base: './src/content/case-studies' }),
   schema: ({ image }) =>
@@ -113,8 +116,13 @@ const caseStudies = defineCollection({
       year: z.number(),
       pubDate: z.coerce.date(),
       updatedDate: z.coerce.date().optional(),
-      ogImage: image(),
+      ogImage: image().optional(),
       credits: z.string().optional(),
+      // The 30-second summary between the head and the body (CaseSummary.astro), such as "At a glance": its title
+      // and label and value pairs, shown in rows of three.
+      summary: caseSummary.optional(),
+      // Key facts on the case's card, in the home and under Next case, such as "Three platforms became one".
+      highlights: z.array(z.string()).optional(),
       // The game a case is about, for the fact sheet in the head's right column, as in the game UX analyses.
       game: z
         .object({
@@ -122,6 +130,19 @@ const caseStudies = defineCollection({
           genre: z.string(),
           platform: z.string(),
           engine: z.string(),
+          image: image(),
+          imageAlt: z.string(),
+        })
+        .optional(),
+      // The product a case is about, for the same fact sheet: an image in the 2:3 frame, its platform, its channels,
+      // who its clients are and its users. The product's name is already the context, so it is not repeated. The
+      // platform, such as "Web", reads the same in every language, so translations don't bring it.
+      product: z
+        .object({
+          platform: z.string(),
+          clients: z.string(),
+          channels: z.string(),
+          users: z.string(),
           image: image(),
           imageAlt: z.string(),
         })
@@ -139,9 +160,19 @@ const caseStudiesTranslations = defineCollection({
     description: z.string(),
     context: z.object({ label: z.string(), value: z.string() }),
     credits: z.string().optional(),
+    summary: caseSummary.optional(),
+    highlights: z.array(z.string()).optional(),
     game: z
       .object({
         genre: z.string(),
+        imageAlt: z.string(),
+      })
+      .optional(),
+    product: z
+      .object({
+        clients: z.string(),
+        channels: z.string(),
+        users: z.string(),
         imageAlt: z.string(),
       })
       .optional(),

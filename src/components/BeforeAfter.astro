@@ -1,0 +1,183 @@
+---
+import Icon from './Icon.astro';
+
+// A before and after map in HTML and CSS, such as the platforms a client used before a product and after it: two
+// sides, each with its groups of boxes (a name and what it did), and a chevron between them. Side by side from 48rem,
+// stacked below, with the chevron pointing down. A group marked `highlight` gets the accent border, for the box the
+// story is about. As wide as a large Figure, with its caption under it. Medium's import does not keep it: it goes to
+// Medium as an image.
+interface Item {
+  name: string;
+  text?: string;
+}
+
+interface Group {
+  /** Over the group's boxes, such as "Three platforms". */
+  label: string;
+  items: Item[];
+  highlight?: boolean;
+}
+
+interface Side {
+  /** Over the side, such as "Before, in 2023". */
+  label: string;
+  groups: Group[];
+}
+
+interface Props {
+  before: Side;
+  after: Side;
+  caption?: string;
+}
+
+const { before, after, caption } = Astro.props;
+---
+
+<figure class="before-after">
+  <div class="before-after-sides">
+    {
+      [before, after].map((side, index) => (
+        <>
+          {index === 1 && (
+            <div class="before-after-arrow">
+              <Icon name="chevron_right" size={32} />
+            </div>
+          )}
+          <div class="before-after-side">
+            <p class="section-title before-after-label">{side.label}</p>
+            <div class="before-after-groups">
+            {side.groups.map((group) => (
+              <div class:list={['before-after-group', group.highlight && 'is-highlight']}>
+                <p class="before-after-group-label">{group.label}</p>
+                <ul>
+                  {group.items.map((item) => (
+                    <li>
+                      <strong>{item.name}</strong>
+                      {item.text && <span>{item.text}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            </div>
+          </div>
+        </>
+      ))
+    }
+  </div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .before-after {
+    width: min(100%, var(--layout-figure));
+    margin-block: var(--space-12);
+  }
+
+  :global(.prose) > .before-after {
+    max-width: none;
+  }
+
+  :global(.prose) > .before-after + :global(*) {
+    margin-top: 0;
+  }
+
+  .before-after-sides {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .before-after-side {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    align-content: start;
+    gap: var(--space-4);
+  }
+
+  .before-after-groups {
+    display: grid;
+    align-content: center;
+    gap: var(--space-4);
+  }
+
+  /* The side's name, in the section title style: a label, not a heading of the article. */
+  .before-after-label {
+    margin: 0;
+  }
+
+  .before-after-group {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .before-after-group-label {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-family: var(--font-data);
+    font-size: var(--type-size-meta);
+    line-height: 1.4;
+  }
+
+  .before-after ul {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .before-after li {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-media);
+    font-size: var(--type-size-sm);
+    line-height: 1.45;
+  }
+
+  .before-after li span {
+    color: var(--color-text-secondary);
+  }
+
+  .before-after-group.is-highlight li {
+    border-color: var(--color-accent);
+  }
+
+  .before-after-group.is-highlight strong {
+    color: var(--color-accent);
+  }
+
+  /* The chevron points down while the sides are stacked. */
+  .before-after-arrow {
+    display: grid;
+    place-items: center;
+    color: var(--color-text-secondary);
+    transform: rotate(90deg);
+  }
+
+  figcaption {
+    max-width: var(--layout-prose);
+    margin-top: var(--space-4);
+    color: var(--color-text-secondary);
+    font-size: var(--type-size-sm);
+    line-height: 1.5;
+  }
+
+  @media (width >= 48rem) {
+    /* Both sides are as tall as the taller one: their names line up at the top, and under its name the shorter side's
+       boxes sit halfway down, level with the chevron. */
+    .before-after-sides {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: stretch;
+      gap: var(--space-6);
+    }
+
+    .before-after-arrow {
+      align-self: center;
+      transform: none;
+    }
+  }
+</style>

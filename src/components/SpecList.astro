@@ -1,5 +1,8 @@
 ---
-// Label and value pairs: label in mono, value in text. Items without a value are left out.
+import { inlineRuns } from '../lib/inline-markup.mjs';
+
+// Label and value pairs: label in mono, value in text. Items without a value are left out. With `inline`, a value's
+// **bold** and *italic* show as such, as in a case's "At a glance".
 interface Item {
   label: string;
   value?: string | number;
@@ -11,10 +14,11 @@ interface Props {
   items: Item[];
   /** grid: columns with a top rule. stacked: one column, smaller values. */
   variant?: 'grid' | 'stacked';
+  inline?: boolean;
   class?: string;
 }
 
-const { items, variant = 'grid', class: className } = Astro.props;
+const { items, variant = 'grid', inline = false, class: className } = Astro.props;
 const shown = items.filter((item) => item.value !== undefined && item.value !== '');
 ---
 
@@ -23,7 +27,17 @@ const shown = items.filter((item) => item.value !== undefined && item.value !== 
     shown.map((item) => (
       <div>
         <dt>{item.label}</dt>
-        <dd>{item.datetime ? <time datetime={item.datetime}>{item.value}</time> : item.value}</dd>
+        <dd>
+          {item.datetime ? (
+            <time datetime={item.datetime}>{item.value}</time>
+          ) : inline ? (
+            inlineRuns(String(item.value)).map((run) =>
+              run.type === 'strong' ? <strong>{run.text}</strong> : run.type === 'em' ? <em>{run.text}</em> : run.text
+            )
+          ) : (
+            item.value
+          )}
+        </dd>
       </div>
     ))
   }

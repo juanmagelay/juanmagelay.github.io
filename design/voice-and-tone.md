@@ -98,6 +98,16 @@ Un título resume su sección. No repite la consigna del curso ni es una etiquet
 - Sin cursiva, los términos que ya usamos todos los días: engagement, feedback, tooltip, onboarding, HUD, multiplayer.
 - Los títulos de libros: *Thinking, Fast and Slow*.
 
+### Mayúsculas
+
+La mayúscula va al principio de cada oración y en los nombres propios. En un título, lo que sigue a los dos puntos va en minúscula, porque no empieza una oración nueva. Vale para los tres idiomas.
+
+- No: "Decision 1: Metrics before bot editing"
+- Sí: "Decision 1: metrics before bot editing"
+- Sí: "Auronix Portal: from tickets to self-service"
+
+Después de un rótulo en negrita al principio de un párrafo, como "**The call:**", sigue una oración, así que empieza con mayúscula: "**The call:** Ship metrics first."
+
 ### Nombres
 
 - La primera vez, el nombre completo con la sigla: "Age of Empires I y II (AoE)". Después, solo la sigla, sin repetir el nombre completo cerca.

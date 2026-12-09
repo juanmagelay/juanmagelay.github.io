@@ -5,11 +5,14 @@ import Button from './Button.astro';
 import Tag from './Tag.astro';
 
 // The featured case study (Figma: Case card, Layout=Featured, and .case-card-featured in design/templates/): the hero
-// on the left and the tags, title, summary, context and a link on the right; stacked under 52rem. The link covers
-// the whole card, so a click anywhere opens the case, and it is described by the title for screen readers. Issue #8.
+// on the left and the tags, title, summary, key facts, context and a link on the right; stacked under 52rem. The link
+// covers the whole card, so a click anywhere opens the case, and it is described by the title for screen readers.
+// Issue #8. The key facts are the case's highlights, when it has them.
 interface Props {
   title: string;
   summary: string;
+  /** Key facts, one per item, such as "Three platforms became one". */
+  highlights?: string[];
   meta: string;
   tags: string[];
   /** Names the tag list for screen readers, such as "Topics". */
@@ -24,7 +27,7 @@ interface Props {
   id: string;
 }
 
-const { title, summary, meta, tags, tagsLabel, href, cta, image, imageAlt, location, id } = Astro.props;
+const { title, summary, highlights, meta, tags, tagsLabel, href, cta, image, imageAlt, location, id } = Astro.props;
 const titleId = `${id}-title`;
 // The image is about 38rem wide beside the text and the full width below 52rem, at 1x to 2x. Never upscale.
 const widths = image ? [...new Set([400, 608, 800, 1216].map((width) => Math.min(width, image.width)))] : [];
@@ -46,6 +49,13 @@ const widths = image ? [...new Set([400, 608, 800, 1216].map((width) => Math.min
     <Tag items={tags} label={tagsLabel} />
     <h3 class="case-card-title" id={titleId}>{title}</h3>
     <p class="case-card-summary">{summary}</p>
+    {
+      highlights && highlights.length > 0 && (
+        <ul class="case-card-highlights">
+          {highlights.map((highlight) => <li>{highlight}</li>)}
+        </ul>
+      )
+    }
     <p class="case-card-meta">{meta}</p>
     <Button
       class="case-card-link"
@@ -102,6 +112,20 @@ const widths = image ? [...new Set([400, 608, 800, 1216].map((width) => Math.min
   .case-card-summary {
     color: var(--color-text-secondary);
     font-size: var(--type-size-lead);
+  }
+
+  /* One fact per line, each after an accent marker, like the lists in a case. */
+  .case-card-highlights {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding-left: 1.2em;
+    font-size: var(--type-size-sm);
+    line-height: 1.45;
+  }
+
+  .case-card-highlights li::marker {
+    color: var(--color-accent);
   }
 
   .case-card-meta {

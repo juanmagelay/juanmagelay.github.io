@@ -1,0 +1,242 @@
+---
+import Icon from './Icon.astro';
+
+// A case's results as a row of cards to press: each card shows one big word and its metric in a line or two, and
+// pressing it opens what was achieved, in full, in a panel under the cards. One panel is open at a time; pressing
+// the open card closes it. Each card is a button that names its panel (aria-expanded, aria-controls), so keyboards
+// and screen readers get the same as a tap. Without JavaScript every panel shows, so no text is lost, and the built
+// page keeps the whole text for search engines. The cards are a list. Three per row from 40rem, two below.
+// Made for the results of Auronix Portal.
+interface Result {
+  /** The card's big word, such as "Reach". */
+  word: string;
+  /** Under the word, a line or two, such as "769 people from 86 client companies". */
+  metric: string;
+  /** What screen readers say instead of the metric, when the metric is signs, such as "+4 → 1". */
+  metricLabel?: string;
+  /** The result's bold label in the text, such as "Reach.". */
+  label: string;
+  /** What was achieved, after the label. */
+  text: string;
+}
+
+interface Props {
+  results: Result[];
+  /** Prefix of the ids that tie each card to its panel. */
+  id?: string;
+}
+
+const { results, id = 'results' } = Astro.props;
+const cardId = (index: number) => `${id}-card-${index + 1}`;
+const panelId = (index: number) => `${id}-panel-${index + 1}`;
+---
+
+<div class="result-cards" data-result-cards>
+  <ul class="result-cards-list">
+    {
+      results.map((result, index) => (
+        <li>
+          <button class="result-card" type="button" id={cardId(index)} aria-expanded="true" aria-controls={panelId(index)} data-result-card>
+            <span class="result-card-word">{result.word}</span>
+            <span class="result-card-metric">
+              {result.metricLabel ? (
+                <>
+                  <span aria-hidden="true">{result.metric}</span>
+                  <span class="visually-hidden">{result.metricLabel}</span>
+                </>
+              ) : (
+                result.metric
+              )}
+            </span>
+            <Icon class="result-card-icon" name="chevron_right" size={20} />
+          </button>
+        </li>
+      ))
+    }
+  </ul>
+
+  <div class="result-cards-panels">
+    {
+      results.map((result, index) => (
+        <div class="result-cards-panel" id={panelId(index)} role="region" aria-labelledby={cardId(index)}>
+          <p>
+            <strong>{result.label}</strong>
+            {' '}
+            {result.text}
+          </p>
+        </div>
+      ))
+    }
+  </div>
+</div>
+
+<script>
+  // Collapse every panel, then open one at a time. Pressing the open card closes it.
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  for (const group of document.querySelectorAll<HTMLElement>('[data-result-cards]')) {
+    const cards = [...group.querySelectorAll<HTMLButtonElement>('[data-result-card]')];
+    const panels = cards.map((card) => document.getElementById(card.getAttribute('aria-controls') ?? ''));
+    const show = (open: number | null) =>
+      cards.forEach((card, index) => {
+        card.setAttribute('aria-expanded', String(index === open));
+        panels[index]?.toggleAttribute('hidden', index !== open);
+      });
+    show(null);
+    group.classList.add('is-interactive');
+    cards.forEach((card, index) =>
+      card.addEventListener('click', () => {
+        const isOpen = card.getAttribute('aria-expanded') === 'true';
+        show(isOpen ? null : index);
+        if (!isOpen) panels[index]?.scrollIntoView({ block: 'nearest', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+      })
+    );
+  }
+</script>
+
+<style>
+  .result-cards {
+    width: min(100%, var(--layout-figure));
+    margin-block: var(--space-10);
+  }
+
+  :global(.prose) > .result-cards {
+    max-width: none;
+  }
+
+  :global(.prose) > .result-cards + :global(*) {
+    margin-top: 0;
+  }
+
+  /* Inside an article, the prose list styles would add markers, an indent and space between items. */
+  .result-cards-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* One track as wide as the cell, so a long word can't widen its card past the others. */
+  .result-cards-list li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+  }
+
+  .result-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: var(--space-1);
+    width: 100%;
+    min-height: 2.75rem; /* 44px, like every control; the word and the metric make it taller */
+    padding: var(--space-4) var(--space-3) var(--space-8);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .result-card:hover {
+    border-color: var(--color-text-secondary);
+  }
+
+  /* The big word, in the home's stat style (Display S), a step smaller so a word like "Self-service" fits. Below 40rem
+     it grows with the screen up to 20px, so "Plataformas" fits two to a row at 320px; a longer word breaks with a
+     hyphen instead of widening its card. */
+  .result-card-word {
+    font-family: var(--font-voice);
+    font-size: clamp(1.0625rem, 0.75rem + 2vw, var(--type-size-row));
+    hyphens: auto;
+    font-weight: 700;
+    line-height: var(--type-leading-display);
+    letter-spacing: var(--tracking-card);
+  }
+
+  .result-card-metric {
+    color: var(--color-text-secondary);
+    font-size: var(--type-size-sm);
+    line-height: 1.4;
+  }
+
+  /* The chevron points down while closed and up while open, in the card's bottom right corner. */
+  .result-card :global(.result-card-icon) {
+    position: absolute;
+    right: var(--space-3);
+    bottom: var(--space-3);
+    color: var(--color-text-secondary);
+    transform: rotate(90deg);
+  }
+
+  .is-interactive .result-card[aria-expanded='true'] {
+    border-color: var(--color-accent);
+  }
+
+  .is-interactive .result-card[aria-expanded='true'] .result-card-word,
+  .is-interactive .result-card[aria-expanded='true'] :global(.result-card-icon) {
+    color: var(--color-accent);
+  }
+
+  .is-interactive .result-card[aria-expanded='true'] :global(.result-card-icon) {
+    transform: rotate(-90deg);
+  }
+
+  /* Before the script runs, every result shows; then only the open one, after a 1px line in the accent. */
+  /* What each result achieved reads as text, so it lines up with the text column (global.css, .prose). */
+  .result-cards-panels {
+    display: grid;
+    gap: var(--space-4);
+    width: var(--reading-width, 100%);
+    margin-top: var(--space-6);
+    margin-inline: calc((100% - var(--reading-width, 100%)) / 2);
+  }
+
+  .is-interactive .result-cards-panels {
+    margin-top: 0;
+  }
+
+  .result-cards-panel {
+    padding-left: var(--space-5);
+    border-left: 1px solid var(--color-accent);
+  }
+
+  .is-interactive .result-cards-panel {
+    margin-top: var(--space-6);
+  }
+
+  .result-cards-panel[hidden] {
+    display: none;
+  }
+
+  .result-cards-panel p {
+    max-width: var(--layout-prose);
+    margin: 0;
+  }
+
+  @media (width >= 40rem) {
+    .result-cards-list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-4);
+    }
+
+    .result-card {
+      padding: var(--space-5) var(--space-5) var(--space-10);
+    }
+
+    .result-card-word {
+      font-size: var(--type-size-h2);
+      letter-spacing: var(--tracking-display);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .result-card :global(.result-card-icon) {
+      transition: transform 160ms ease;
+    }
+  }
+</style>

@@ -1,0 +1,306 @@
+---
+# Brazilian Portuguese translation of ../auronix-portal.mdx, published at /pt/case-studies/auronix-portal/.
+# Only the text goes here: tags, dates and images come from the original. Keep the file name.
+# "Chamado" for a support ticket and "self-service" for the platform, as Brazilian product teams say them. The
+# designer he has led since he joined, already at Auronix, is "uma UI Designer", as he wrote it. The people whose gender the text doesn't give (the
+# engineering manager, the product owner) are named without one.
+
+title: 'Auronix Portal: dos chamados ao self-service'
+dek: 'Como na Auronix permitimos que os clientes resolvessem por conta própria os pedidos mais frequentes que antes mandavam por chamado ao time de Delivery.'
+description: 'Como levei as métricas e as mudanças nos bots do backlog da Auronix para uma plataforma que clientes enterprise usam por conta própria.'
+context:
+  label: 'Produto da Auronix'
+  value: 'Auronix Portal'
+credits: 'Capturas de tela do Auronix Portal, com dados fictícios, e uma capa feita a partir delas com o Gemini Pro.'
+product:
+  channels: 'WhatsApp, SMS e e-mail'
+  clients: 'Grandes empresas do México, principalmente bancos, varejistas e operadoras de telecom'
+  users: '769 pessoas de 86 empresas clientes (B2B) nos últimos 12 meses'
+  imageAlt: 'A capa, na vertical: um celular com uma mensagem de WhatsApp de uma operadora fictícia, na frente da home do Portal e de um fluxo de bot desenhado como uma árvore, sobre um fundo escuro com um brilho azul.'
+summary:
+  title: 'Em resumo'
+  items:
+    - label: 'Papel'
+      value: '**Líder de design do Portal** (UX Lead, depois UX Manager). Eu o desenhei no início e depois colaborei com uma UI Designer da minha equipe para iterá-lo até hoje.'
+    - label: 'Equipe'
+      value: 'Um squad de front-end e UX de quatro pessoas (2023 a 2024) e depois os times de produto de Inbound e Outbound. Definimos as prioridades com o VP de Produto e, desde o fim de 2024, com quem é product owner desses times.'
+    - label: 'Período'
+      value: 'Março de 2023 a dezembro de 2026.'
+    - label: 'Problema'
+      value: 'Clientes enterprise do México operavam o WhatsApp em três plataformas separadas. Os dashboards de métricas eram montados à mão para cada cliente, então a maioria não tinha nenhum, e **qualquer mudança em um bot, mesmo uma linha de texto, exigia abrir um chamado** com a Auronix. A falta de *self-service* estava custando licitações à Auronix.'
+    - label: 'Decisão-chave'
+      value: '**Deixar os chamados de suporte definirem o roadmap de self-service.** Classifiquei três meses de chamados em 12 tipos de pedido, e o VP de Produto e eu começamos pelos que tinham mais volume.'
+    - label: 'Evidência'
+      value: 'O Portal substituiu mais de quatro plataformas, por completo nos casos de uso que cobre. O Auronix Hub foi desativado para os clientes em 2025 e o Auronix Flows foi aposentado. Em dezembro de 2026, os clientes usam o Auronix Send só para SMS e e-mail. **Hoje todos os clientes têm métricas**, quando antes menos de 1 em cada 10 tinha. Em 2026, os usuários dos clientes salvaram **uma mediana de 32 mudanças por mês** nos próprios bots, acima das 17 por mês que definimos como *régua de sucesso* em 2024.'
+highlights:
+  - '+4 plataformas incorporadas ao Portal'
+  - 'Métricas para todos os clientes, antes menos de 1 em cada 10'
+  - '32 mudanças nos bots por mês feitas pelos clientes, contra uma meta de 17'
+---
+
+import Figure from '../../../components/Figure.astro';
+import AnnotatedFigure from '../../../components/AnnotatedFigure.astro';
+import FigureGrid from '../../../components/FigureGrid.astro';
+import DataTable from '../../../components/DataTable.astro';
+import BarChart from '../../../components/BarChart.astro';
+import BeforeAfter from '../../../components/BeforeAfter.astro';
+import PullQuote from '../../../components/PullQuote.astro';
+import ResultCards from '../../../components/ResultCards.astro';
+import cover from '../../../assets/case-studies/auronix-portal/cover.jpg';
+import portalHome from '../../../assets/case-studies/auronix-portal/portal-home.png';
+import botMetricsFirstVersion from '../../../assets/case-studies/auronix-portal/bot-metrics-first-version.png';
+import botMetricsMetabase from '../../../assets/case-studies/auronix-portal/bot-metrics-metabase.png';
+import flowEditor from '../../../assets/case-studies/auronix-portal/flow-editor.png';
+import messageEditor from '../../../assets/case-studies/auronix-portal/message-editor.png';
+
+<Figure
+  src={cover}
+  loading="eager"
+  alt="Uma capa feita a partir de capturas de tela do Portal: a home, em espanhol, numa janela de navegador sobre um fundo escuro com um brilho azul. Atrás, o fluxo de bot de uma operadora fictícia desenhado como uma árvore; na frente, um celular mostra uma mensagem de WhatsApp dessa operadora."
+/>
+
+## O problema
+
+A Auronix vende mensagens de WhatsApp Business para grandes empresas do México, principalmente bancos, varejistas e operadoras de telecom. Quando entrei, em março de 2023, a operação de WhatsApp de um cliente estava espalhada em três plataformas: o Auronix Send, para enviar templates, SMS e e-mail; o Auronix Flows, para editar o texto das mensagens dos bots; e o Auronix Hub, para configurar as contas da Meta e criar templates.
+
+Todo o resto passava pela Auronix:
+
+- **Métricas.** Alguns clientes tinham dashboards, montados à mão por pessoas diferentes, em ferramentas diferentes como Google Data Studio e Qlik Sense, com critérios diferentes. A maioria não tinha nenhum.
+- **Mudanças nos bots.** Adicionar uma ramificação a um bot, ou mudar uma única linha de texto, exigia abrir um chamado. O Delivery fazia a mudança com ferramentas internas como o Build.
+- **Vendas.** Grandes empresas esperavam gerenciar as próprias mensagens. A falta de self-service estava custando licitações à Auronix.
+
+O briefing que recebi era construir uma plataforma self-service. Ela virou o Auronix Portal, um nome que o time de UX definiu com o marketing. Uma das primeiras coisas que mudamos, também com o marketing, foi o naming: Calixta Send e Calixta Hub passaram a se chamar Auronix Send e Auronix Hub. Também adaptamos os estilos delas para que todas as experiências pudessem conviver em uma única plataforma.
+
+<BeforeAfter
+  before={{
+    label: 'Antes, em 2023',
+    groups: [
+      {
+        label: 'Três plataformas',
+        items: [
+          { name: 'Auronix Send', text: 'Para enviar templates, SMS e e-mail' },
+          { name: 'Auronix Flows', text: 'Para editar o texto das mensagens dos bots' },
+          { name: 'Auronix Hub', text: 'Para configurar as contas da Meta e criar templates' },
+        ],
+      },
+      {
+        label: 'Por chamado à Auronix',
+        items: [
+          { name: 'Métricas', text: 'Dashboards montados à mão no Data Studio ou no Qlik, para alguns clientes' },
+          { name: 'Mudanças nos bots', text: 'Feitas pelo Delivery com ferramentas como o Build' },
+        ],
+      },
+    ],
+  }}
+  after={{
+    label: 'Depois, em 2026',
+    groups: [
+      {
+        label: 'Uma única plataforma',
+        highlight: true,
+        items: [{ name: 'Auronix Portal', text: 'Templates e envios de WhatsApp, o editor de bots e métricas para todos os clientes' }],
+      },
+      {
+        label: 'Por chamado à Auronix',
+        items: [{ name: 'Mudanças complexas nos bots', text: 'As maiores contas ainda as pedem à Auronix' }],
+      },
+    ],
+  }}
+  caption="De mais de quatro plataformas e trabalho por chamado ao Portal."
+/>
+
+## Decisão 1: as métricas antes da edição de bots
+
+**O briefing:** Construir uma plataforma self-service. Os chamados de suporte apontavam para deixar os clientes editarem e criarem os próprios fluxos de bots.
+
+**O que os clientes mais precisavam:** Por meio dos customer success managers, os clientes pediam sem parar métricas dos bots que já tinham no ar, para poder tomar decisões. Os dashboards eram montados à mão, um cliente por vez, então a maioria não tinha nenhum.
+
+**A decisão, com o VP de Produto:** Lançar as métricas primeiro.
+
+<PullQuote quote="Ver os próprios dados também era self-service, e era a parte urgente." />
+
+<FigureGrid
+  columns={2}
+  images={[
+    {
+      src: botMetricsFirstVersion,
+      label: 'Primeira versão',
+      alt: "A primeira versão das métricas de bots, uma seção própria do Portal em espanhol. Filtros de datas, bot e canal, e um botão para gerar um relatório completo, sobre quatro abas: Objetivos, Geral, Vendas e Marketing. A aba Objetivos lista as respostas que os usuários escolheram, com a linha, a mensagem, a data e a resposta, como adicionar um produto ao carrinho e continuar comprando. Embaixo, 356 chats abandonados e um gráfico de barras das cinco mensagens em que mais usuários desistiram.",
+    },
+    {
+      src: botMetricsMetabase,
+      label: 'Hoje, no Metabase',
+      alt: "As métricas de bots hoje, no Metabase incorporado ao Portal, em espanhol, de um banco fictício chamado Aurobanco. Filtros de bot e de datas, de 1º de outubro a 1º de novembro de 2025, sobre quatro números: 86.656 conversas, 2.708 conversas por dia em média, 67.837 usuários e 2.359 usuários por dia em média. Embaixo, um gráfico de linhas de conversas e usuários por dia com pico de 11,2 mil em 15 de outubro.",
+    },
+  ]}
+  caption="Métricas de bots no Portal: primeiro, uma seção feita sob medida, e hoje, o Metabase incorporado ao Portal."
+/>
+
+**O que custou:** Os clientes continuaram abrindo um chamado para cada mudança nos bots até outubro de 2024.
+
+## Decisão 2: deixar os chamados de suporte definirem o roadmap
+
+**A pergunta:** Depois que os clientes tivessem as métricas, quais mudanças nos bots eles deveriam poder fazer sozinhos primeiro?
+
+**O que eu fiz:** Classifiquei três meses de chamados de suporte e do Delivery (193 chamados, de junho a agosto de 2024) em 12 tipos de pedido e conversei com os times de suporte e de operações. Também enviamos uma pesquisa aos clientes e fizemos um benchmark de quatro editores de bots: Yalo, Salesforce Einstein Bots, Gupshup e Blip. Três tipos de pedido somavam 52% dos chamados: mudanças de texto, imagem e URL (26%), templates que levam a um fluxo de bot (13%) e pesquisas (13%).
+
+<DataTable
+  caption="Tipos de pedido nos chamados de suporte e do Delivery, de junho a agosto de 2024"
+  columns={[{ label: 'Tipo de pedido' }, { label: 'Chamados', align: 'right' }, { label: 'Percentual', align: 'right' }]}
+  rows={[
+    ['Mudanças de texto, imagem e URL', '50', '26%'],
+    ['Templates que levam a um fluxo de bot', '26', '13%'],
+    ['Pesquisas', '25', '13%'],
+    ['Adicionar uma ramificação', '21', '11%'],
+    ['Mudar um menu, um WhatsApp Flow ou uma lista', '19', '10%'],
+    ['Adicionar uma transferência para um agente', '18', '9%'],
+    ['Mudar a lógica de uma mensagem', '10', '5%'],
+    ['Adicionar uma ramificação de FAQ', '8', '4%'],
+    ['Mudar os tempos de espera', '6', '3%'],
+    ['Remover uma mensagem de uma ramificação', '5', '3%'],
+    ['Mudar uma fonte de dados (catálogo)', '3', '2%'],
+    ['Adicionar uma mensagem a uma ramificação', '2', '1%'],
+  ]}
+  footer={['Total', '193', '100%']}
+  tags={[
+    { row: 0, label: 'Prioridade 1 (Q4 2024)', strong: true },
+    { row: 1, label: 'Prioridade 1 (Q4 2024)', strong: true },
+    { row: 2, label: 'Prioridade 1 (Q4 2024)', strong: true },
+    { row: 3, label: 'Prioridade 1 (Q4 2024)', strong: true },
+    { row: 4, label: 'Prioridade 2 (Q1 2025)' },
+    { row: 5, label: 'Prioridade 3 (Q2 2025)' },
+    { row: 9, label: 'Prioridade 3 (Q2 2025)' },
+    { row: 11, label: 'Prioridade 3 (Q2 2025)' },
+  ]}
+  note="Os 12 tipos de pedido em 193 chamados de suporte e do Delivery, de junho a agosto de 2024, por volume. Cada etiqueta mostra a prioridade que um tipo recebeu e o trimestre em que chegou ao Portal. Adicionar e remover mensagens só funciona nos fluxos que o cliente cria. Os tipos sem etiqueta não foram priorizados: o esforço era alto demais para o retorno."
+/>
+
+**A decisão, com o VP de Produto:** Começar por esses três, com uma mudança. Em vez de um criador de pesquisas, fizemos a criação de ramificações. Uma ramificação nova pode ser uma pesquisa, então uma funcionalidade cobriu dois tipos de pedido, e as três primeiras capacidades cobriram os pedidos por trás de 63% dos chamados.
+
+<Figure
+  src={flowEditor}
+  alt="O editor de bots em espanhol, com os fluxos de uma operadora fictícia chamada Aurotelco. À esquerda, os fluxos próprios do cliente, cada um com seu status, rascunho, publicando ou publicado, e um menu aberto para editar, excluir, gerenciar variáveis ou ver o histórico de versões. À direita, o fluxo escolhido como uma árvore: uma mensagem oferece uma promoção e se abre em duas respostas, aceitá-la ou falar com um agente humano."
+  caption="A criação de ramificações, numa versão posterior do editor: um fluxo próprio de um cliente, com uma ramificação para cada resposta, uma delas uma transferência para um agente humano."
+/>
+
+**O que custou:** As mudanças nos menus e nas transferências para agentes continuaram indo por chamado até o primeiro semestre de 2025, e as mudanças na lógica de uma mensagem ainda passam pelo Delivery.
+
+**Testando.** Junto com a UI Designer da minha equipe, fizemos testes de usabilidade com analistas de empresas clientes. Na primeira rodada, 3 de 3 participantes encontraram a edição de bots sem instruções em menos de 20 segundos e mudaram uma mensagem sozinhos. Eles também tiveram dificuldade para encontrar a mensagem que queriam: dois rolaram a lista de mensagens em vez de usar a busca, e os rótulos em ordem alfabética atrapalharam. Recrutar clientes enterprise para o resto dos testes levou várias semanas.
+
+<Figure
+  src={messageEditor}
+  alt="O editor de bots em espanhol, editando uma mensagem de um fluxo predefinido de uma operadora fictícia chamada Aurotelco. À esquerda, as mensagens do fluxo, um campo de busca e uma nota de que os clientes só podem mudar o texto visível. No meio, o cabeçalho, o corpo e o rodapé da mensagem, com ferramentas de formatação. À direita, uma prévia da mensagem como aparece no WhatsApp e um botão para publicar as mudanças."
+  caption="Mudar o texto de uma mensagem, com uma prévia de como aparece no WhatsApp."
+/>
+
+**Uma restrição com a qual trabalhei.** Por decisão de quem era engineering manager do time de Inbound, o editor de bots existente foi levado para o Portal como estava. Isso trouxe os problemas de busca do editor antigo, que depois tratamos como uma trilha de discovery separada.
+
+## Decisão 3: definir a régua antes de construir, e medi-la nós mesmos
+
+**A decisão:** Pedimos uma única coisa aos desenvolvedores: instalar o Amplitude e o Google Tag Manager em todo o Portal. A partir daí, minha equipe adicionou as tags de eventos de que precisávamos e montou dashboards internos no Amplitude para validar nossas hipóteses com números. O self-service de bots tinha que competir com outras oportunidades na priorização do semestre.
+
+<PullQuote quote="Enviei a proposta e escrevi nela a régua de sucesso: os clientes fariam 17 mudanças por mês por conta própria, o volume que o Delivery atendia por chamado." />
+
+## Resultados
+
+<ResultCards
+  results={[
+    {
+      word: 'Plataformas',
+      metric: '+4 → 1',
+      metricLabel: 'Mais de quatro plataformas em uma',
+      label: 'Uma plataforma no lugar de mais de quatro.',
+      text: 'Nos casos de uso que cobre, o Portal substituiu por completo mais de quatro plataformas: o Auronix Send, o Flows e o Hub, que os clientes usavam; o Build, onde o Delivery fazia as mudanças nos bots que hoje os clientes fazem por conta própria; e o Google Data Studio e o Qlik Sense, onde alguns clientes tinham dashboards de métricas. O Delivery continua usando o Build, agora para mudanças mais complexas. O Auronix Hub foi desativado para os clientes em 2025 e o Auronix Flows foi aposentado. Em dezembro de 2026, os clientes usam o Auronix Send só para SMS e e-mail.',
+    },
+    {
+      word: 'Métricas',
+      metric: 'Todos os clientes, antes menos de 1 em cada 10',
+      label: 'Métricas para todos os clientes.',
+      text: 'Antes do Portal, menos de 1 em cada 10 clientes tinha um dashboard de métricas. Hoje todos os clientes têm métricas no Portal.',
+    },
+    {
+      word: 'Self-service',
+      metric: 'Uma mediana de 32 mudanças por mês, contra uma meta de 17',
+      label: 'Os clientes mudam os próprios bots.',
+      text: 'De janeiro a novembro de 2026, os usuários dos clientes salvaram uma mediana de 32 mudanças por mês, acima da régua de 17. Oito de 11 meses a superaram.',
+    },
+    {
+      word: 'Recorrência',
+      metric: '5 de 11 empresas editaram em dois meses ou mais',
+      label: 'Uso recorrente.',
+      text: '11 empresas clientes editaram os próprios bots nos últimos 12 meses, e 5 delas fizeram isso em dois meses ou mais. Durante o Buen Fin 2026, o fim de semana nacional de ofertas do México, 2 empresas atualizaram seus bots por conta própria.',
+    },
+    {
+      word: 'Alcance',
+      metric: '769 pessoas de 86 empresas clientes',
+      label: 'Alcance.',
+      text: '769 pessoas de 86 empresas clientes usaram o Portal nos últimos 12 meses. Não são milhões, porque é B2B: cada uma resolve o que precisa na hora, em vez de abrir um chamado e esperar a Auronix entregar e testar.',
+    },
+    {
+      word: 'Cobertura',
+      metric: 'Mudanças por trás de mais de 80% dos chamados de 2024',
+      label: 'Cobertura.',
+      text: 'Hoje os clientes podem fazer por conta própria os tipos de mudança por trás de mais de 80% dos chamados de 2024. O editor de bots permite mudar textos, imagens e documentos, adicionar e remover mensagens, montar menus, transferir conversas para agentes humanos, conectar os botões dos templates que criam a fluxos novos, iniciar um fluxo com uma palavra-chave, reutilizar WhatsApp Flows feitos pela Auronix e marcar que uma mensagem cumpre um objetivo de negócio.',
+    },
+  ]}
+/>
+
+<AnnotatedFigure
+  src={portalHome}
+  alt="A home do Auronix Portal, em espanhol, com uma saudação a um usuário fictício chamado Pedro. Abaixo das abas de WhatsApp, e-mails e SMS, duas linhas de cards: Campanhas, para gerenciar, enviar, monitorar e medir templates, e Bots, com os bots disponíveis, as métricas de bots, as métricas de perguntas frequentes e o clustering. À direita, um banner azul convida a criar um carrossel, ao lado de um robô em 3D. Uma barra lateral à esquerda tem um ícone para cada seção."
+  marks={[
+    { x: 136, y: 397, width: 286, height: 321, name: 'Gerenciamento de templates.', text: 'Criar templates, o que os clientes faziam no Auronix Hub.' },
+    { x: 430, y: 397, width: 286, height: 321, name: 'Enviar templates.', text: 'Enviar templates de WhatsApp, o que os clientes faziam no Auronix Send.' },
+    { x: 136, y: 814, width: 286, height: 321, name: 'Bots disponíveis.', text: 'Editar os próprios bots, o que exigia o Auronix Flows para o texto e um chamado para todo o resto.' },
+    { x: 430, y: 814, width: 286, height: 321, name: 'Métricas de bots.', text: 'Métricas para todos os clientes, quando só alguns tinham dashboards, montados à mão.' },
+  ]}
+  caption="A home do Portal: quatro coisas que os clientes faziam nas plataformas legadas ou por chamado, agora em um só lugar."
+/>
+
+<BarChart
+  unit="mudanças"
+  max={100}
+  ticks={[0, 25, 50, 75, 100]}
+  labelUnder={17}
+  references={[
+    { value: 17, label: 'Meta: 17 por mês' },
+    { value: 32, label: 'Mediana: 32 por mês', dashed: true },
+  ]}
+  data={[
+    { short: 'Jan', name: 'Janeiro de 2026', value: 25 },
+    { short: 'Fev', name: 'Fevereiro de 2026', value: 92 },
+    { short: 'Mar', name: 'Março de 2026', value: 50 },
+    { short: 'Abr', name: 'Abril de 2026', value: 16 },
+    { short: 'Mai', name: 'Maio de 2026', value: 11 },
+    { short: 'Jun', name: 'Junho de 2026', value: 13 },
+    { short: 'Jul', name: 'Julho de 2026', value: 87 },
+    { short: 'Ago', name: 'Agosto de 2026', value: 32 },
+    { short: 'Set', name: 'Setembro de 2026', value: 29 },
+    { short: 'Out', name: 'Outubro de 2026', value: 72 },
+    { short: 'Nov', name: 'Novembro de 2026', value: 52 },
+  ]}
+  caption="Mudanças que os usuários dos clientes salvaram nos próprios bots a cada mês de 2026. Fonte: Amplitude."
+/>
+
+## O que não saiu como planejado
+
+O self-service não substituiu o modelo consultivo da Auronix, nem era para substituir. Os clientes adotaram a edição de texto: é daí que vêm as 32 mudanças por mês. Cinco empresas clientes criaram 24 ramificações.
+
+Nas entrevistas de 2024, os clientes nos disseram que queriam fazer eles mesmos as mudanças simples e frequentes e deixar as complexas para a Auronix. E a Auronix se vende como uma parceira que desenha e constrói junto com os clientes, então as maiores contas ainda pedem as mudanças complexas à Auronix.
+
+<PullQuote quote="Uma conclusão a que cheguei depois desses anos: Não é necessário oferecer self-service para tudo o que o cliente quer criar." />
+
+## Meu papel
+
+- Desenhei o Portal desde a primeira versão.
+- Criei o Auronix Design System do zero enquanto construíamos o Portal: um styleguide e bibliotecas de componentes e de UI no Figma.
+- Liderei, desde que entrei, uma UI Designer que já estava na Auronix, na época júnior e hoje product designer plena.
+- Classifiquei os chamados e conduzi as entrevistas e os testes de usabilidade junto com ela.
+- Defini as prioridades com o VP de Produto e, desde o fim de 2024, com quem é product owner dos times de Inbound e Outbound.
+- Trabalhei com o time de engenharia que o construiu: um squad de front-end e UX de quatro pessoas em 2023 e 2024 e depois os times de Inbound e Outbound.
+
+## Em retrospectiva
+
+- **O que continua funcionando:** O Portal no lugar de mais de quatro plataformas separadas, métricas para todos os clientes e um time que coloca tags nos eventos e valida suas hipóteses no Amplitude.
+- **O que eu faria de novo:** Deixar os chamados definirem o roadmap e escrever a régua de sucesso antes de construir.
+- **O que eu faria diferente:** Ir direto para o Metabase incorporado nas métricas. Primeiro construímos as métricas de bots, a performance de templates e a performance de marketing como seções próprias do Portal, e construí-las, mantê-las e adicionar cada gráfico novo levou muito tempo e recursos. Desde então, levamos as métricas de bots para o Metabase incorporado ao Portal, a performance de templates está sendo migrada agora, e juntamos a performance de marketing à de templates para cada canal: WhatsApp, SMS e e-mail. Os clientes continuam vendo só os próprios dados, dentro do Portal e atrás do login.

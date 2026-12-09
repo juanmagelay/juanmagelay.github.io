@@ -27,10 +27,15 @@ async function translated(originals: CollectionEntry<'caseStudies'>[], lang: str
   return originals.flatMap((original) => {
     const translation = translations.find((entry) => entry.id === `${lang}/${original.id}`);
     if (!translation) return [];
-    const { game, ...rest } = translation.data;
+    const { game, product, ...rest } = translation.data;
     const text = Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== undefined));
-    // The game's facts merge field by field: a translation only brings its genre and the image's alt text.
-    const data = { ...original.data, ...text, game: original.data.game && { ...original.data.game, ...game } };
+    // The fact sheet merges field by field: a translation brings its words and the image's alt text, never the image.
+    const data = {
+      ...original.data,
+      ...text,
+      game: original.data.game && { ...original.data.game, ...game },
+      product: original.data.product && { ...original.data.product, ...product },
+    };
     return [{ slug: original.id, data, entry: translation }];
   });
 }

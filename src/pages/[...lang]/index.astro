@@ -115,6 +115,7 @@ const person = {
             id="home-case"
             title={featured.data.title}
             summary={featured.data.description}
+            highlights={featured.data.highlights}
             meta={`${featured.data.context.label} · ${featured.data.year}`}
             tags={featured.data.tags.map((tag) => t.tags[tag])}
             tagsLabel={t.tagsLabel}

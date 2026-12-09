@@ -21,3 +21,6 @@ cv/
 
 # prior material for the CVs, the portfolio and LinkedIn: local only, never published
 material/
+
+# working drafts, such as a case study's final text before it goes into src/content/: local only
+_trabajo/
