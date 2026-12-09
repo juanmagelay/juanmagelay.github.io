@@ -15,3 +15,9 @@ Thumbs.db
 CLAUDE.md
 CLAUDE.local.md
 .claude/
+
+# CV source and PDFs: local only, never published (the site serves public/cv/)
+cv/
+
+# prior material for the CVs, the portfolio and LinkedIn: local only, never published
+material/
