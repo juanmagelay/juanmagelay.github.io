@@ -1,0 +1,98 @@
+---
+// A few shares of a whole as horizontal bars, such as before and after, built in HTML and CSS with no library. Made for
+// the collections case study, next to BarChart, which shows one series over time in columns. Each bar has its text
+// above it, value included, so the figure reads without the bars: screen readers get the list of texts and skip the
+// bars. Each bar runs on a 0 to 100% track in the border color; the one the story is about fills in the accent and the
+// rest in the secondary text color, like the before and after of the home's proof cards. It reads as text, so it keeps
+// the width of the text column. Medium's import does not keep it: it goes to Medium as an image.
+interface Bar {
+  /** Its text, value included, such as "May 2020: 40%". */
+  label: string;
+  /** 0 to 100. */
+  value: number;
+  /** The bar the story is about, in the accent. */
+  highlight?: boolean;
+}
+
+interface Props {
+  /** Names the list for screen readers. */
+  label: string;
+  bars: Bar[];
+  caption?: string;
+}
+
+const { label, bars, caption } = Astro.props;
+const width = (value: number) => `${Math.max(0, Math.min(100, value))}%`;
+---
+
+<figure class="horizontal-bars">
+  <ul class="horizontal-bars-list" aria-label={label}>
+    {
+      bars.map((bar) => (
+        <li>
+          <p class="horizontal-bars-label">{bar.label}</p>
+          <span class="horizontal-bars-track" aria-hidden="true">
+            <span class:list={['horizontal-bars-bar', bar.highlight && 'is-highlight']} style={`width: ${width(bar.value)}`} />
+          </span>
+        </li>
+      ))
+    }
+  </ul>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .horizontal-bars {
+    margin-block: var(--space-12);
+  }
+
+  :global(.prose) > .horizontal-bars + :global(*) {
+    margin-top: 0;
+  }
+
+  .horizontal-bars-list {
+    display: grid;
+    gap: var(--space-6);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Inside an article, the prose spacing between list items would push every item after the first down. */
+  .horizontal-bars-list li {
+    margin: 0;
+  }
+
+  .horizontal-bars-label {
+    margin: 0 0 var(--space-2);
+    font-family: var(--font-data);
+    font-size: var(--type-size-meta);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
+  }
+
+  .horizontal-bars-track {
+    display: block;
+    height: 0.75rem;
+    border-radius: 999px;
+    background: var(--color-border);
+  }
+
+  .horizontal-bars-bar {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--color-text-secondary);
+  }
+
+  .horizontal-bars-bar.is-highlight {
+    background: var(--color-accent);
+  }
+
+  figcaption {
+    margin-top: var(--space-4);
+    color: var(--color-text-secondary);
+    font-size: var(--type-size-sm);
+    line-height: 1.5;
+  }
+</style>

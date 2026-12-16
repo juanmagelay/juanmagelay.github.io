@@ -1,14 +1,14 @@
 ---
 import type { HTMLAttributes } from 'astro/types';
 
-// A link when it has an href, a button when it doesn't. Other attributes (download,
+// A link when it has an href, a button when it doesn't (type="submit" sends its form). Other attributes (download,
 // hreflang, rel, data-umami-*) pass through untouched.
 type Props = HTMLAttributes<'a'> &
   HTMLAttributes<'button'> & {
     variant?: 'primary' | 'quiet';
   };
 
-const { variant = 'primary', href, class: className, ...attributes } = Astro.props;
+const { variant = 'primary', href, type = 'button', class: className, ...attributes } = Astro.props;
 const classes = ['button', variant === 'quiet' && 'button-quiet', className];
 ---
 
@@ -18,7 +18,7 @@ const classes = ['button', variant === 'quiet' && 'button-quiet', className];
       <slot />
     </a>
   ) : (
-    <button type="button" class:list={classes} {...attributes}>
+    <button type={type} class:list={classes} {...attributes}>
       <slot />
     </button>
   )

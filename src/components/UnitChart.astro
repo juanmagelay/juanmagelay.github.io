@@ -1,0 +1,342 @@
+---
+// A whole as a row of units, such as 10 orders, split into groups and filled by who handles each, with views to switch
+// between, such as before and after a change: the same units change color when someone else takes them over. Made for
+// the collections case study. Groups sit apart in the row, so
+// their split reads by position as well as by fill, and the legend under it names each group in text, so nothing
+// depends on color. Fills: `accent` for the group the story is about, `outline` for a group split among several
+// handlers, `muted` for the rest, the emphasis pair of the site's charts (HorizontalBars).
+// Without JavaScript every view shows, one after another, under its own title. With it, the views become tabs (the
+// WAI-ARIA tabs pattern: arrow keys, Home and End move between them), and pointing at a group lights it up in the row
+// and in the legend. Screen readers get the legend and skip the units. Medium's import does not keep it: it goes to
+// Medium as an image.
+interface Group {
+  /** How many units it takes, such as 6. */
+  units: number;
+  /** The share in words, such as "6 in 10". */
+  count: string;
+  /** What these units are, such as "an order with one item". */
+  request: string;
+  /** Who handles them in this view, such as "Goes to the warehouse". */
+  handler: string;
+  fill: 'accent' | 'outline' | 'muted';
+}
+
+interface View {
+  /** The tab's name, such as "Now". */
+  label: string;
+  /** One line on what the view shows. */
+  summary: string;
+  groups: Group[];
+}
+
+interface Props {
+  /** What the chart shows, over it. */
+  title: string;
+  /** A line under the title, such as where the proportion comes from. */
+  note?: string;
+  views: View[];
+  /** Prefix of the ids that tie each tab to its view. */
+  id?: string;
+}
+
+const { title, note, views, id = 'unit-chart' } = Astro.props;
+const tabId = (index: number) => `${id}-tab-${index + 1}`;
+const viewId = (index: number) => `${id}-view-${index + 1}`;
+---
+
+<figure class="unit-chart" data-unit-chart>
+  <figcaption class="unit-chart-head">
+    <span class="unit-chart-title">{title}</span>
+    {note && <span class="unit-chart-note">{note}</span>}
+  </figcaption>
+
+  {
+    views.length > 1 && (
+      <div class="unit-chart-tabs" data-unit-chart-tabs aria-label={title} hidden>
+        {views.map((view, index) => (
+          <button class="unit-chart-tab" type="button" id={tabId(index)} aria-controls={viewId(index)} data-unit-chart-tab>
+            {view.label}
+          </button>
+        ))}
+      </div>
+    )
+  }
+
+  {
+    views.map((view, index) => (
+      <div class="unit-chart-view" id={viewId(index)} data-unit-chart-view>
+        <p class="unit-chart-view-title">{view.label}</p>
+        <p class="unit-chart-summary">{view.summary}</p>
+        <div class="unit-chart-units" aria-hidden="true">
+          {view.groups.map((group, groupIndex) => (
+            <span class="unit-chart-group" data-group={groupIndex}>
+              {Array.from({ length: group.units }, () => (
+                <span class:list={['unit-chart-unit', `is-${group.fill}`]} />
+              ))}
+            </span>
+          ))}
+        </div>
+        <ul class="unit-chart-legend">
+          {view.groups.map((group, groupIndex) => (
+            <li data-group={groupIndex}>
+              <span class:list={['unit-chart-swatch', `is-${group.fill}`]} aria-hidden="true" />
+              <span class="unit-chart-text">
+                <span class="unit-chart-request">
+                  <span class="unit-chart-count">{group.count}</span>
+                  {' '}
+                  {group.request}
+                </span>
+                <span class="unit-chart-handler">{group.handler}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))
+  }
+</figure>
+
+<script>
+  // Turn the views into tabs, then light up the group under the pointer.
+  for (const chart of document.querySelectorAll<HTMLElement>('[data-unit-chart]')) {
+    const tablist = chart.querySelector<HTMLElement>('[data-unit-chart-tabs]');
+    const tabs = [...chart.querySelectorAll<HTMLButtonElement>('[data-unit-chart-tab]')];
+    const views = [...chart.querySelectorAll<HTMLElement>('[data-unit-chart-view]')];
+
+    if (tablist && tabs.length === views.length) {
+      tablist.hidden = false;
+      tablist.setAttribute('role', 'tablist');
+      chart.classList.add('is-interactive');
+      const select = (selected: number, focus = false) => {
+        tabs.forEach((tab, index) => {
+          const isSelected = index === selected;
+          tab.setAttribute('role', 'tab');
+          tab.setAttribute('aria-selected', String(isSelected));
+          tab.tabIndex = isSelected ? 0 : -1;
+          views[index].setAttribute('role', 'tabpanel');
+          views[index].setAttribute('aria-labelledby', tab.id);
+          views[index].tabIndex = 0;
+          views[index].hidden = !isSelected;
+        });
+        if (focus) tabs[selected].focus();
+      };
+      select(0);
+      tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => select(index));
+        tab.addEventListener('keydown', (event) => {
+          const last = tabs.length - 1;
+          const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: last }[event.key];
+          if (next === undefined) return;
+          event.preventDefault();
+          select((next + tabs.length) % tabs.length, true);
+        });
+      });
+    }
+
+    // Pointing at a group's units or its legend row lights up both; the rest step back.
+    for (const view of views) {
+      const light = (group: string | null) => {
+        view.toggleAttribute('data-lit', group !== null);
+        view.querySelectorAll<HTMLElement>('[data-group]').forEach((element) => {
+          element.classList.toggle('is-lit', element.dataset.group === group);
+        });
+      };
+      view.querySelectorAll<HTMLElement>('[data-group]').forEach((element) => {
+        element.addEventListener('pointerenter', () => light(element.dataset.group ?? null));
+        element.addEventListener('pointerleave', () => light(null));
+      });
+    }
+  }
+</script>
+
+<style>
+  .unit-chart {
+    margin-block: var(--space-12);
+  }
+
+  :global(.prose) > .unit-chart + :global(*) {
+    margin-top: 0;
+  }
+
+  .unit-chart-head {
+    display: grid;
+    gap: var(--space-1);
+    margin-bottom: var(--space-5);
+  }
+
+  .unit-chart-title {
+    font-family: var(--font-text);
+    font-size: var(--type-size-base);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .unit-chart-note,
+  .unit-chart-summary {
+    color: var(--color-text-secondary);
+    font-size: var(--type-size-sm);
+    line-height: 1.5;
+  }
+
+  /* A segmented control, like the menu sheet's language switch. */
+  .unit-chart-tabs {
+    display: inline-flex;
+    gap: var(--space-1);
+    margin-bottom: var(--space-5);
+    padding: var(--space-1);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+  }
+
+  .unit-chart-tabs[hidden] {
+    display: none;
+  }
+
+  .unit-chart-tab {
+    min-height: 2.75rem; /* 44px, like every control */
+    padding: 0 var(--space-4);
+    border: 0;
+    border-radius: var(--radius-segment);
+    background: transparent;
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: var(--type-size-sm);
+    cursor: pointer;
+  }
+
+  .unit-chart-tab:hover {
+    color: var(--color-ink);
+  }
+
+  .unit-chart-tab[aria-selected='true'] {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  .unit-chart-view + .unit-chart-view {
+    margin-top: var(--space-10);
+  }
+
+  .is-interactive .unit-chart-view + .unit-chart-view {
+    margin-top: 0;
+  }
+
+  .unit-chart-view[hidden] {
+    display: none;
+  }
+
+  /* Without the tabs, each view shows its own title; with them, the tab names it. */
+  .unit-chart-view-title {
+    margin: 0 0 var(--space-1);
+    font-family: var(--font-data);
+    font-size: var(--type-size-meta);
+  }
+
+  .is-interactive .unit-chart-view-title {
+    display: none;
+  }
+
+  .unit-chart-summary {
+    margin: 0 0 var(--space-4);
+  }
+
+  /* Ten units fill the text column; groups stand apart by a wider gap. */
+  .unit-chart-units {
+    display: flex;
+    gap: var(--space-3);
+  }
+
+  .unit-chart-group {
+    display: flex;
+    gap: 2px;
+  }
+
+  .unit-chart-unit {
+    width: clamp(1.25rem, 6vw, 2.75rem);
+    aspect-ratio: 1;
+    border-radius: var(--radius-media);
+  }
+
+  .is-accent {
+    background: var(--color-accent);
+  }
+
+  .is-muted {
+    background: var(--color-text-secondary);
+  }
+
+  /* Split among several handlers: the accent's outline, empty inside. */
+  .is-outline {
+    border: 2px solid var(--color-accent);
+    background: transparent;
+  }
+
+  .unit-chart-legend {
+    display: grid;
+    gap: var(--space-4);
+    margin: var(--space-5) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .unit-chart-legend li {
+    display: grid;
+    grid-template-columns: 1rem minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: start;
+    margin: 0;
+  }
+
+  .unit-chart-swatch {
+    width: 1rem;
+    height: 1rem;
+    margin-top: 0.2em;
+    border-radius: 3px;
+  }
+
+  .unit-chart-text {
+    display: grid;
+    gap: var(--space-1);
+    font-size: var(--type-size-sm);
+    line-height: 1.5;
+  }
+
+  .unit-chart-count {
+    font-weight: 600;
+  }
+
+  .unit-chart-handler {
+    color: var(--color-text-secondary);
+  }
+
+  /* The group under the pointer stays; the others step back. */
+  [data-lit] [data-group]:not(.is-lit) {
+    opacity: 0.35;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .unit-chart-unit,
+    .unit-chart-legend li {
+      transition: opacity 160ms ease;
+    }
+  }
+
+  /* In forced colors the fills would vanish: draw them in the system's colors. */
+  @media (forced-colors: active) {
+    .is-accent {
+      background: CanvasText;
+    }
+
+    .is-muted {
+      background: GrayText;
+    }
+
+    .is-outline {
+      border-color: CanvasText;
+    }
+
+    .unit-chart-tab[aria-selected='true'] {
+      outline: 2px solid CanvasText;
+    }
+  }
+</style>

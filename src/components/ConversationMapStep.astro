@@ -1,0 +1,196 @@
+---
+// A step of a conversation map (ConversationMap.astro): a box that shows what handles the step, in text and with its
+// icon, and the step's name. The rest, what happens in it and the ways it can end, opens in a tooltip: on hover with a
+// mouse, and on a tap or Enter on a touch screen or a keyboard (ConversationMap.astro's script). The box is a button
+// and the tooltip its popover, so without JavaScript a tap still opens it, in the middle of the screen, and its text is
+// in the page for screen readers and search engines. Escape or a tap outside closes it.
+// Six kinds: the WhatsApp template that opens the conversation and the bot in a thin line, a WhatsApp Flow in the
+// accent's line, the two AI agents, the orchestrator and the negotiation agent, filled in the accent, so they stand out,
+// and a person in a dashed line. What the tooltip adds, such as the first message's buttons, goes in the slot.
+import Icon from './Icon.astro';
+
+export type Kind = 'template' | 'bot' | 'flow' | 'orchestrator' | 'agent' | 'human';
+
+interface Outcome {
+  /** In bold, such as "With a promise:". */
+  label: string;
+  text: string;
+}
+
+interface Props {
+  /** The tooltip's id, unique in the page. */
+  id: string;
+  kind: Kind;
+  /** The name of the kind, such as "WhatsApp Flow". */
+  kindName: string;
+  title: string;
+  text: string;
+  outcomes?: Outcome[];
+}
+
+const ICONS: Record<Kind, string> = { template: 'chat', bot: 'smart_toy', flow: 'article', orchestrator: 'hub', agent: 'auto_awesome', human: 'support_agent' };
+const { id, kind, kindName, title, text, outcomes } = Astro.props;
+---
+
+<button class={`map-step is-${kind}`} type="button" popovertarget={id} data-map-step={kind}>
+  <span class="map-step-kind"><Icon name={ICONS[kind]} size={16} /><span>{kindName}</span></span>{' '}
+  <span class="map-step-title">{title}</span>
+  <Icon class="map-step-more" name="info" size={20} />
+</button>
+<div class={`map-tip is-${kind}`} id={id} popover data-map-tip>
+  <p class="map-tip-kind"><Icon name={ICONS[kind]} size={16} /><span>{kindName}</span></p>
+  <p class="map-tip-title">{title}</p>
+  <p class="map-tip-text">{text}</p>
+  {
+    outcomes && (
+      <ul class="map-tip-outcomes">
+        {outcomes.map((outcome) => (
+          <li>
+            <b>{outcome.label}</b>{' '}{outcome.text}
+          </li>
+        ))}
+      </ul>
+    )
+  }
+  <slot />
+</div>
+
+<style>
+  /* The box: a 44px target at least, as every button of the site. */
+  .map-step {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px var(--space-2);
+    width: 100%;
+    min-height: 2.75rem;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font: inherit;
+    font-size: var(--type-size-sm);
+    line-height: 1.3;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .map-step.is-flow {
+    border-color: var(--color-accent);
+  }
+
+  .map-step.is-human {
+    border-style: dashed;
+    border-color: var(--color-text-secondary);
+  }
+
+  .map-step.is-agent,
+  .map-step.is-orchestrator {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-paper);
+  }
+
+  /* On hover and while its tooltip is open, the line goes to the ink, as a case card's. */
+  .map-step:hover,
+  .map-step[aria-expanded='true'] {
+    border-color: var(--color-ink);
+  }
+
+  .map-step-kind,
+  .map-tip-kind {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2); /* the icon a little apart from the kind, his call of 2026-12-15 */
+    color: var(--color-text-secondary);
+    font-family: var(--font-data);
+    font-size: var(--type-size-tag);
+    line-height: 1.2;
+  }
+
+  /* The kind takes the box's whole width, over the info icon, so a long one such as "WhatsApp Flow" stays on one line;
+     the icon goes beside the name. */
+  .map-step-kind {
+    grid-column: 1 / -1;
+  }
+
+  .map-step-kind :global(svg),
+  .map-tip-kind :global(svg) {
+    flex: none;
+  }
+
+  .is-flow > .map-step-kind,
+  .is-flow > .map-tip-kind,
+  .is-agent > .map-tip-kind,
+  .is-orchestrator > .map-tip-kind {
+    color: var(--color-accent);
+  }
+
+  .is-agent > .map-step-kind,
+  .is-orchestrator > .map-step-kind,
+  .map-step.is-agent > :global(.map-step-more),
+  .map-step.is-orchestrator > :global(.map-step-more) {
+    color: var(--color-paper);
+  }
+
+  .map-step-title {
+    grid-column: 1;
+    font-size: var(--type-size-base);
+    font-weight: 600;
+  }
+
+  .map-step > :global(.map-step-more) {
+    grid-column: 2;
+    grid-row: 2;
+    color: var(--color-text-secondary);
+  }
+
+  /* The tooltip: without JavaScript, the browser puts it in the middle of the screen; with it, next to its box. No
+     shadow in the design system, so a line in the ink sets it apart from the page. */
+  .map-tip {
+    width: max-content;
+    max-width: min(22rem, calc(100vw - 2rem));
+    padding: var(--space-4);
+    border: 1px solid var(--color-ink);
+    border-radius: var(--radius-card);
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-size: var(--type-size-sm);
+    line-height: 1.45;
+  }
+
+  .map-tip.is-agent,
+  .map-tip.is-orchestrator {
+    border-color: var(--color-accent);
+  }
+
+  .map-tip.is-anchored {
+    inset: auto;
+    margin: 0;
+  }
+
+  .map-tip-title {
+    margin-top: var(--space-1);
+    font-size: var(--type-size-base);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .map-tip-text {
+    margin-top: var(--space-1);
+  }
+
+  .map-tip-outcomes {
+    display: grid;
+    gap: var(--space-2);
+    margin: var(--space-3) 0 0;
+    padding: var(--space-3) 0 0;
+    border-top: 1px solid var(--color-border);
+    list-style: none;
+  }
+
+  .map-tip-outcomes > li {
+    margin: 0;
+  }
+</style>

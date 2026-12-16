@@ -24,8 +24,11 @@ import {
 
 // The controls that are a <button>, by the class that gives each its look and its touch target.
 // Issue #24 added the tab bar's Menu (.tab-item) and the menu sheet's Close (.menu-sheet-close); Auronix Portal, the
-// result cards (.result-card, ResultCards.astro).
-const BUTTON_CONTROLS = ['button', 'tab-item', 'menu-sheet-close', 'result-card'];
+// result cards (.result-card, ResultCards.astro); the collections case, the unit chart's tabs (.unit-chart-tab, UnitChart.astro)
+// and every control of the conversation to try (.wa-chat-button, WhatsAppChat.astro), each box of its conversation map,
+// which opens its tooltip (.map-step, ConversationMapStep.astro), and the tabs of its dashboard (.dash-tab,
+// PortalDashboard.astro); a locked case, its dialog's Close (.case-lock-close, CaseLock.astro).
+const BUTTON_CONTROLS = ['button', 'tab-item', 'menu-sheet-close', 'result-card', 'unit-chart-tab', 'wa-chat-button', 'map-step', 'dash-tab', 'case-lock-close'];
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const dist = join(root, 'dist');
@@ -126,10 +129,31 @@ for (const [theme, colors] of Object.entries(PALETTE)) {
 // Issue #19: every color of the site is a primitive of the design system, in light and in dark. No game palettes.
 const PRIMITIVES = ['#14161B', '#565C68', '#2A44D4', '#D5D8DE', '#FFFFFF', '#B6BBC6', '#8A90A0', '#7D8FFF', '#2E323C'];
 
-test('tokens.css only holds the primitives of the design system', () => {
-  const css = readFileSync(tokensPath, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+// The one exception, his call of 2026-12-15: the conversation to try at the end of the collections case wears
+// WhatsApp's own colors, so it reads as WhatsApp. They live only in tokens named --color-wa-*, and only
+// WhatsAppChat.astro uses them.
+const WHATSAPP_TOKEN = /--color-wa-[\w-]+:\s*#[0-9a-f]{3,8}\b/gi;
+const WHATSAPP_CHAT = join(root, 'src/components/WhatsAppChat.astro');
+
+test('tokens.css only holds the primitives of the design system, and WhatsApp\'s colors in their own tokens', () => {
+  const css = readFileSync(tokensPath, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(WHATSAPP_TOKEN, '');
   const others = [...css.matchAll(/#[0-9a-f]{3,8}\b/gi)].map(([hex]) => hex.toUpperCase()).filter((hex) => !PRIMITIVES.includes(hex));
   assert.deepEqual(others, []);
+});
+
+test('the exception for WhatsApp\'s colors fails on a color outside its tokens', () => {
+  const css = ':root { --color-wa-in: #202C33; --color-game: #202C33; }'.replace(WHATSAPP_TOKEN, '');
+  assert.deepEqual(css.match(/#[0-9a-f]{3,8}\b/gi), ['#202C33']);
+});
+
+
+// Scenario: los colores de WhatsApp no se usan fuera de su conversación.
+test('only the WhatsApp conversation uses WhatsApp\'s colors', () => {
+  const users = files(join(root, 'src'), ['.astro', '.css', '.mdx'])
+    .filter((path) => path !== tokensPath && path !== WHATSAPP_CHAT)
+    .filter((path) => readFileSync(path, 'utf8').includes('--color-wa-'))
+    .map((path) => relative(root, path));
+  assert.deepEqual(users, []);
 });
 
 // Scenario: el texto cumple contraste AA en los dos temas.
@@ -141,13 +165,36 @@ const PAIRS = [
   ['paper', 'accent', 'button on hover'],
 ];
 
+// The conversation to try, in WhatsApp's colors: its text reaches AA in both themes too, and the suggestions'
+// outline 3:1 on the wallpaper.
+const WHATSAPP_PAIRS = [
+  ['wa-ink', 'wa-in', 'a message from the bank'],
+  ['wa-ink', 'wa-out', 'a message from the customer, a suggestion'],
+  ['wa-ink', 'wa-bar', 'the status bar, the header, a Flow\'s bar'],
+  ['wa-ink', 'wa-sheet', 'a Flow'],
+  ['wa-meta', 'wa-in', 'a time, a notice'],
+  ['wa-meta', 'wa-bar', 'the header\'s subtitle'],
+  ['wa-meta', 'wa-sheet', 'a Flow\'s question and footer'],
+  ['wa-meta', 'wa-field', 'the composer'],
+  ['wa-meta', 'wa-wallpaper', 'the suggestions\' label'],
+  ['wa-meta-out', 'wa-out', 'the time of a customer\'s message'],
+  ['wa-green', 'wa-in', 'a reply or Flow button'],
+  ['wa-green', 'wa-bar', 'typing…'],
+  ['wa-on-green', 'wa-green', 'a Flow\'s submit button'],
+];
+
 for (const theme of ['light', 'dark']) {
-  for (const [text, background, use] of PAIRS) {
+  for (const [text, background, use] of [...PAIRS, ...WHATSAPP_PAIRS]) {
     test(`${theme} theme: ${text} on ${background} (${use}) reaches 4.5:1`, () => {
       const ratio = contrast(tokens[theme][`--color-${text}`], tokens[theme][`--color-${background}`]);
       assert.ok(ratio >= 4.5, `Contrast is ${ratio.toFixed(2)}:1`);
     });
   }
+
+  test(`${theme} theme: a suggestion's outline (wa-green) on wa-wallpaper reaches 3:1`, () => {
+    const ratio = contrast(tokens[theme]['--color-wa-green'], tokens[theme]['--color-wa-wallpaper']);
+    assert.ok(ratio >= 3, `Contrast is ${ratio.toFixed(2)}:1`);
+  });
 }
 
 // Scenario: un color de marca se cambia en un solo lugar.

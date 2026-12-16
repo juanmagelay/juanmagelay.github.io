@@ -50,7 +50,7 @@ Se mantienen sin cambios de nombre: `--space-N`, `--type-size-display`, `--type-
 | Spec list | `.spec-list` | grid, stacked | `SpecList.astro` | hero, encabezados, resumen, fact sheet |
 | Tag | `.tag` | | `Tag.astro` | tarjetas, encabezado de caso |
 | Copy email | `.copy-email` | ícono y texto; solo ícono debajo de 640px | `CopyEmail.astro` | hero, footer |
-| Case card | `.case-card` | default, featured | `CaseCard.astro` | home, siguiente caso |
+| Case card | `.case-card` | default, featured | `CaseCard.astro` | home (default, los 2 casos más nuevos), siguiente caso (featured) |
 | Row | `.row` | con link, sin link, con descripción, con miniatura (`.row-with-image`) | `RowList.astro` | home, writing |
 | Page head | `.page-head` | con aside, sin aside | `PageHead.astro` | caso, artículo |
 | Fact sheet | `.fact-sheet` | | `FactSheet.astro` | artículos de juegos y casos |
@@ -58,6 +58,8 @@ Se mantienen sin cambios de nombre: `--space-N`, `--type-size-display`, `--type-
 | Before and after | `.before-after` | con o sin grupo destacado | `BeforeAfter.astro` | caso |
 | Annotated figure | `.annotated-figure` | | `AnnotatedFigure.astro` | caso |
 | Result cards | `.result-cards` | cerrada o con un resultado abierto | `ResultCards.astro` | caso |
+| Big numbers | `.big-number-grid` | tres lado a lado desde 40rem, uno debajo del otro antes | `BigNumberGrid.astro`, con `BigNumber.astro` adentro | parte pública de un caso con contraseña |
+| Case lock | `.case-lock` | botón con candado y modal: cerrado, abierto, con error | `CaseLock.astro` | caso con contraseña |
 | Bar chart | `.bar-chart` | con o sin líneas de referencia | `BarChart.astro` | caso |
 | Table of contents | `.toc` | | `Toc.astro` | caso, desde 1024px |
 | Split | `.split` | | markup en MDX | caso |
@@ -95,6 +97,8 @@ Foto (decidido en la #15): mi foto, la misma que en LinkedIn, va en un círculo 
 - En Astro se importa como componente, a 24px, con `fill="currentColor"` (toma el color del texto, también en hover y en tema oscuro) y `aria-hidden="true"`: el ícono es decorativo y el botón o link que lo lleva se nombra con su texto.
 - Desde la #24, `Icon.astro` hace eso por nombre: `<Icon name="home" />`, o `<Icon name="language" size={20} />`. Sumar un ícono es sumar su archivo; si falta, el build lo dice. Los componentes anteriores importan su SVG directo.
 - Los de la navegación en móviles: home, work, article, sports_esports y menu en la tab bar; close, mail, chevron_right y language en el Menu sheet.
+- El de un caso con contraseña (CaseLock): lock en el botón y close en el modal.
+- Los de la conversación de WhatsApp (WhatsAppChat, el caso de cobranza): signal_cellular_alt, wifi y battery_horiz_075 en la barra del teléfono; chevron_left, account_balance, verified, videocam, call y more_vert en el encabezado; reply y article en los botones; done_all en los mensajes del cliente; close y more_horiz en el Flow; add, mood, photo_camera y mic en la barra para escribir; restart_alt en Empezar de nuevo.
 - En los templates va inline, con el mismo `path`.
 - Licencia: Apache 2.0, en `src/assets/icons/LICENSE.txt`.
 

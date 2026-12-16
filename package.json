@@ -11,6 +11,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "test": "node --test \"tests/*.test.mjs\"",
+    "case:lock": "node --env-file-if-exists=.env scripts/case-lock.mjs",
+    "case:test": "node scripts/case-lock.mjs --build-only && node --test \"privado/tests/*.test.mjs\"",
     "astro": "astro"
   },
   "dependencies": {

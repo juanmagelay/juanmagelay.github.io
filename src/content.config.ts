@@ -118,6 +118,13 @@ const caseStudies = defineCollection({
       updatedDate: z.coerce.date().optional(),
       ogImage: image().optional(),
       credits: z.string().optional(),
+      // An unlisted case has its page in every language but stays out of /case-studies/, the home's case cards and
+      // Next case: only a link reaches it, such as the CV's. It may share the site's default image until it has its
+      // own (tests/og-image.test.mjs).
+      unlisted: z.boolean().optional(),
+      // A locked case shows a summary here and opens in full with a password, on the same page (CaseLock.astro). Its
+      // full text is not in this repo: `npm run case:lock` seals it into src/encrypted/<file name>.<lang>.json.
+      locked: z.boolean().optional(),
       // The 30-second summary between the head and the body (CaseSummary.astro), such as "At a glance": its title
       // and label and value pairs, shown in rows of three.
       summary: caseSummary.optional(),

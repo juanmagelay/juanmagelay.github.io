@@ -10,8 +10,9 @@ export interface CaseStudy {
   entry: CollectionEntry<'caseStudies'> | CollectionEntry<'caseStudiesTranslations'>;
 }
 
-export async function getCaseStudies(lang: string): Promise<CaseStudy[]> {
-  const originals = await getCollection('caseStudies');
+// Unlisted cases are left out unless `includeUnlisted` asks for them, as the page of each case does.
+export async function getCaseStudies(lang: string, { includeUnlisted = false } = {}): Promise<CaseStudy[]> {
+  const originals = await getCollection('caseStudies', (entry) => includeUnlisted || !entry.data.unlisted);
   const cases =
     lang === DEFAULT_LANG
       ? originals.map((entry) => ({ slug: entry.id, data: entry.data, entry }))

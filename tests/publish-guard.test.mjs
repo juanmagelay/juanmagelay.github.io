@@ -1,4 +1,4 @@
-// The publish guard stops the build while a CV is missing. Issue #7.
+// The publish guard stops the build while a CV is missing (issue #7) or a locked case has no sealed text.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
@@ -40,4 +40,22 @@ test('without the English CV, the build fails and names the file', async (t) => 
 
 test('without the Spanish CV, the build fails and names the file', async (t) => {
   await assert.rejects(build(await project(t, ['English.pdf'])), /CV not found at public\/cv\/Spanish\.pdf/);
+});
+
+// A locked case opens its full text from one sealed file per language: without one, its page could not open.
+test('a locked case without its sealed files stops the build, which names each one missing', async (t) => {
+  const root = await project(t, ['English.pdf', 'Spanish.pdf']);
+  await mkdir(join(root, 'src/content/case-studies'), { recursive: true });
+  await mkdir(join(root, 'src/encrypted'));
+  await writeFile(join(root, 'src/content/case-studies/open.mdx'), '---\ntitle: Open\n---\n');
+  await writeFile(join(root, 'src/content/case-studies/secret.mdx'), '---\ntitle: Secret\nlocked: true\n---\n');
+  await writeFile(join(root, 'src/encrypted/secret.en.json'), '{}');
+  await assert.rejects(build(root), (error) => {
+    assert.match(error.message, /src\/encrypted\/secret\.es\.json/);
+    assert.match(error.message, /src\/encrypted\/secret\.pt\.json/);
+    assert.doesNotMatch(error.message, /secret\.en\.json|open\./);
+    return true;
+  });
+  for (const lang of ['es', 'pt']) await writeFile(join(root, `src/encrypted/secret.${lang}.json`), '{}');
+  await assert.doesNotReject(build(root));
 });

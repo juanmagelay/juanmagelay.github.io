@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { assertBuilt, isRedirect, pathForFile } from './site-checks.mjs';
-import { langFromPath, ui } from '../src/i18n.mjs';
+import { assertBuilt, isRedirect, pathForFile, unlistedCaseStudies } from './site-checks.mjs';
+import { LANGS, langFromPath, localizePath, ui } from '../src/i18n.mjs';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 
@@ -47,6 +47,9 @@ const DETAIL = /^(?:\/(?:es|pt))?\/(?:writing|games|case-studies)\/[^/]+\/$/;
 const LIST = /^(?:\/(?:es|pt))?\/(?:writing|games|case-studies)\/$/;
 const details = pages.filter((page) => DETAIL.test(page.path));
 const lists = pages.filter((page) => LIST.test(page.path));
+const UNLISTED = unlistedCaseStudies(fileURLToPath(new URL('../src/content/case-studies/', import.meta.url))).flatMap((slug) =>
+  LANGS.map((lang) => localizePath(`/case-studies/${slug}/`, lang))
+);
 
 const zoomLinks = (html) =>
   [...html.matchAll(/<a\b([^>]*\bdata-lightbox\b[^>]*)>([\s\S]*?)<\/a>/g)].map(([, attributes, inner]) => ({ tag: `<a${attributes}>`, inner }));
@@ -72,7 +75,8 @@ for (const { path, html } of details) {
   test(`${path}: every image opens enlarged, except a logo and the video's poster`, () => {
     const wrapped = links.flatMap((link) => link.inner.match(/<img\b[^>]*>/g) ?? []);
     const expected = images.filter((img) => !fixed.includes(img));
-    assert.ok(expected.length > 0, 'No images to enlarge');
+    // An unlisted case, a summary waiting for its full case, may have no images yet.
+    if (!UNLISTED.includes(path)) assert.ok(expected.length > 0, 'No images to enlarge');
     assert.deepEqual(wrapped, expected, 'An image does not open enlarged');
     assert.deepEqual(fixed.filter((img) => wrapped.includes(img)), [], 'A logo or a poster opens enlarged');
   });

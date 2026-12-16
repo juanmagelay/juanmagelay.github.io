@@ -1,0 +1,28 @@
+---
+import CaseSummary from '../../../../../src/components/CaseSummary.astro';
+import { DEFAULT_LANG, LANGS, langParam, languages } from '../../../../../src/i18n.mjs';
+
+// The full text of a locked case, in each language, for `npm run case:lock` (scripts/case-lock.mjs): its summary and
+// its body, between marks the command cuts at. It is never part of the site: only the command builds it, from
+// privado/, which git ignores. The head, the cover and the rest of the page are the public page's.
+export function getStaticPaths() {
+  const files = import.meta.glob<Record<string, any>>('/privado/case-studies/**/*.mdx', { eager: true });
+  return Object.entries(files).map(([path, module]) => {
+    const [slug, folder] = path.replace(/^\/privado\/case-studies\/|\.mdx$/g, '').split('/').reverse();
+    const lang = LANGS.find((code) => code === folder) ?? DEFAULT_LANG;
+    return { params: { lang: langParam(lang), slug }, props: { Content: module.Content, data: module.frontmatter, lang } };
+  });
+}
+
+const { Content, data, lang } = Astro.props;
+---
+
+<html lang={languages[lang as keyof typeof languages].locale}>
+  <head><title>{data.title}</title></head>
+  <body>
+    <article>
+      <!--summary-->{data.summary && <CaseSummary title={data.summary.title} items={data.summary.items} />}<!--/summary-->
+      <div class="prose"><!--body--><Content /><!--/body--></div>
+    </article>
+  </body>
+</html>

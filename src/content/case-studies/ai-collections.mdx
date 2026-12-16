@@ -1,0 +1,59 @@
+---
+# The file name sets the URL: /case-studies/ai-collections/. Do not rename it: the CV and the home's proof card link
+# to it. This is the public part of a locked case: what it was about, three results and the cover. The full case opens
+# on this same page with a password (CaseLock.astro). Its text is not in this repo, only sealed in src/encrypted/, so
+# nothing that only the full case says goes here, comments included. CLAUDE.md says how to change it.
+# The client is never named: "a major Mexican bank", "a Mexican bank". Only the CV names it, Juanma's call of 2026-12-15.
+# English says "human agent" for the people in the bank's contact center. Role: UX Manager, the title from August 2025
+# to June 2026. `highlights` are the facts on the case's card, on Next case: the same three results as the body.
+
+title: 'Collections on WhatsApp: forms to answer, AI to negotiate'
+dek: 'How I designed credit card collections for a Mexican bank so most conversations never reach a human agent.'
+description: "How I split a Mexican bank's WhatsApp collections between forms and an AI agent, so 3 in 4 conversations ended without a human agent."
+locked: true
+context:
+  label: 'Auronix client'
+  value: 'Major Mexican bank'
+tags: [product-design, conversational-ai, ux-writing, product-strategy, banking, whatsapp]
+year: 2026
+pubDate: 2026-12-14
+ogImage: ../../assets/case-studies/ai-collections/cover.jpg
+credits: 'A cover made with Gemini Pro from screenshots of the conversation, with fictional data.'
+product:
+  platform: 'WhatsApp Business'
+  channels: 'WhatsApp: buttons, WhatsApp Flows and an AI agent'
+  clients: 'The credit card collections team'
+  users: 'Credit card customers in early-stage delinquency'
+  image: ../../assets/case-studies/ai-collections/cover-portrait.jpg
+  imageAlt: 'The cover, upright: the center phone, where a fictional bank, Auro Banco, asks a customer on WhatsApp the reason for the delay, with a button to share it, between the edges of the other two.'
+summary:
+  title: 'At a glance'
+  items:
+    - label: 'Role'
+      value: 'UX Manager at Auronix. With no conversational designer free for this account, **I covered the role hands-on for about seven months**, working with the product owner and the development team.'
+    - label: 'Problem'
+      value: '**Every reply to a payment reminder went straight to a human agent**, even when the customer only wanted to check their balance or say they had paid.'
+    - label: 'What I did'
+      value: "**I designed the conversation with buttons and WhatsApp Flows**, with AI only to understand what customers type, and an AI agent that negotiates with customers who say they can't pay."
+highlights:
+  - '76% of conversations ended without a human agent'
+  - '10.1% ended in a payment commitment'
+  - 'Satisfaction of 4.38 out of 5'
+---
+
+import Figure from '../../components/Figure.astro';
+import BigNumber from '../../components/BigNumber.astro';
+import BigNumberGrid from '../../components/BigNumberGrid.astro';
+import cover from '../../assets/case-studies/ai-collections/cover.jpg';
+
+<BigNumberGrid source="Results from June 1 to 19, 2026 · the bank's dashboard">
+  <BigNumber value="76%" label="of conversations ended without a human agent" change="+76 points" versus="vs. 0% before, when all of them went to one" />
+  <BigNumber value="10.1%" label="of conversations ended in a payment commitment" change="+26%" versus="vs. human agents' 8% on chat" />
+  <BigNumber value="4.38" label="out of 5 in customer satisfaction" change="+14%" versus="vs. human agents' starting score of 3.85" />
+</BigNumberGrid>
+
+<Figure
+  src={cover}
+  loading="eager"
+  alt="Cover: three phones with WhatsApp conversations, in Spanish, between a fictional bank, Auro Banco, and a customer, over a dark background with a blue glow. Left, a payment reminder with three buttons: check balance, I already paid and start chat. Center, the bank asks the reason for the delay, with a button to share it. Right, a button to choose a payment date, then the payment promise recorded, $850.00 MXN for December 18, 2026, and the places to pay."
+/>

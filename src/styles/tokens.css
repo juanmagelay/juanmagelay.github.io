@@ -38,6 +38,45 @@
      both themes, and the dark theme's accent is under 3:1 on white, so these keep the light accent and white numbers. */
   --color-screenshot-mark: #2A44D4;
   --color-screenshot-mark-text: var(--color-text-on-dark);
+
+  /* WhatsApp's own colors, only for the conversation to try at the end of the collections case (WhatsAppChat.astro),
+     so it reads as WhatsApp in both themes: his call, 2026-12-15. Light, WhatsApp's light theme, as his screenshots
+     show it; dark, WhatsApp's dark theme. Where WhatsApp's own color misses AA for text, its darker step goes in: the
+     green of the reply buttons (#00A884 is 3.0:1 on white) and the gray of the light times and notices (#667781 is
+     4.2:1 on the customer's bubble). On the customer's dark bubble the time is white at 75% over it, not 60%.
+     tests/design-system.test.mjs allows colors outside the primitives only in these tokens, and only there. */
+  --color-wa-wallpaper: #EFEAE2;
+  --color-wa-bar: #F6F6F6;
+  --color-wa-in: #FFFFFF;
+  --color-wa-out: #D9FDD3;
+  --color-wa-sheet: #FFFFFF;
+  --color-wa-field: var(--color-wa-in);
+  --color-wa-line: #E9EDEF;
+  --color-wa-ink: #111B21;
+  --color-wa-meta: #54656F;
+  --color-wa-meta-out: var(--color-wa-meta);
+  --color-wa-green: #008069;
+  --color-wa-on-green: #FFFFFF;
+  --color-wa-blue: #53BDEB;  /* the read ticks and the verified badge, in both themes */
+
+  --color-wa-wallpaper-on-dark: #0B141A;
+  --color-wa-bar-on-dark: #202C33;
+  --color-wa-in-on-dark: #202C33;
+  --color-wa-out-on-dark: #005C4B;
+  --color-wa-sheet-on-dark: #111B21;
+  --color-wa-line-on-dark: #2A3942;
+  --color-wa-ink-on-dark: #E9EDEF;
+  --color-wa-meta-on-dark: #8696A0;
+  --color-wa-meta-out-on-dark: #BFD6D2;
+  --color-wa-green-on-dark: #00A884;
+  --color-wa-on-green-on-dark: #111B21;
+
+  /* The series of a chart with more than one, his call of 2026-12-15 for the collections case's dashboard: the accent
+     for what the story is about, then a second step of the accent, the secondary text color and a muted gray. The
+     second step is the other theme's accent, and the muted gray goes a step darker in the dark theme, so that series
+     side by side stay apart, also with a color vision deficiency (the dataviz palette validator, OKLab 18 or more). */
+  --color-chart-soft: var(--color-accent-on-dark);
+  --color-chart-muted: var(--color-text-muted-on-dark);
 }
 
 /* Theme: follows the visitor's operating system, with no toggle.
@@ -51,6 +90,22 @@
     --color-border: var(--color-border-on-dark);
     --color-paper: var(--color-surface-dark);
     --color-cover-edge: var(--color-border-on-dark);
+
+    --color-wa-wallpaper: var(--color-wa-wallpaper-on-dark);
+    --color-wa-bar: var(--color-wa-bar-on-dark);
+    --color-wa-in: var(--color-wa-in-on-dark);
+    --color-wa-out: var(--color-wa-out-on-dark);
+    --color-wa-sheet: var(--color-wa-sheet-on-dark);
+    --color-wa-field: var(--color-wa-sheet-on-dark);
+    --color-wa-line: var(--color-wa-line-on-dark);
+    --color-wa-ink: var(--color-wa-ink-on-dark);
+    --color-wa-meta: var(--color-wa-meta-on-dark);
+    --color-wa-meta-out: var(--color-wa-meta-out-on-dark);
+    --color-wa-green: var(--color-wa-green-on-dark);
+    --color-wa-on-green: var(--color-wa-on-green-on-dark);
+
+    --color-chart-soft: #2A44D4;
+    --color-chart-muted: #565C68;
   }
 }
 

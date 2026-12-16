@@ -1,0 +1,690 @@
+---
+// A map of a conversation: what handles each step, as a tree that reads from top to bottom. Made for the collections
+// case; its texts are not in this repo (CaseLock.astro). The first step is the message that starts the conversation;
+// each branch starts with the button that leads to it, and may split again into lanes that meet at a last step. Each
+// step is a box with what handles it, in text and with an icon, and its name; the rest opens in a tooltip
+// (ConversationMapStep.astro), his call of 2026-12-15: on hover with a mouse, on a tap or Enter otherwise, one at a
+// time. A frame in the accent wraps the whole tree for the orchestrator agent, which reads every step, with its box on
+// top; a line in the accent marks where the negotiation agent starts, and a legend names the six kinds.
+// From a 46rem text column the branches and the lanes sit side by side, joined by lines; on a narrower one they stack
+// as a tree, with a rail on the left. It is lists and paragraphs, so screen readers and search engines read it in
+// order; the lines are decoration. Medium's import doesn't keep it: there it goes in as an image.
+import Icon from './Icon.astro';
+import Step, { type Kind } from './ConversationMapStep.astro';
+
+interface Outcome {
+  label: string;
+  text: string;
+}
+
+interface StepData {
+  kind: Kind;
+  title: string;
+  text: string;
+  outcomes?: Outcome[];
+}
+
+interface Marker {
+  /** The line where the negotiation agent starts, such as "From here on, the negotiation agent replies". */
+  marker: string;
+}
+
+interface Lane {
+  /** The button that opens the lane. */
+  choice: string;
+  /** Under the button, such as where else it shows. */
+  note?: string;
+  steps: (StepData | Marker)[];
+}
+
+interface Branch {
+  /** The button of the first step that opens the branch. */
+  choice: string;
+  node: StepData;
+  lanes?: Lane[];
+  /** Where the lanes meet. */
+  end?: StepData;
+}
+
+interface Props {
+  title: string;
+  caption: string;
+  /** What screen readers call the legend. */
+  legendLabel: string;
+  kinds: Record<Kind, { name: string; text: string }>;
+  start: StepData & { buttons: string[] };
+  /** The agent that reads every step, with the intents it takes customers to. */
+  orchestrator: StepData & { intents: string[] };
+  branches: Branch[];
+}
+
+const { title, caption, legendLabel, kinds, start, orchestrator, branches } = Astro.props;
+// The legend, in one column and, from 46rem, in two, his calls of 2026-12-15: the template, the bot and the person, then
+// the WhatsApp Flow and the two agents.
+const LEGEND: Kind[] = ['template', 'bot', 'human', 'flow', 'orchestrator', 'agent'];
+const ICONS: Record<Kind, string> = { template: 'chat', bot: 'smart_toy', flow: 'article', orchestrator: 'hub', agent: 'auto_awesome', human: 'support_agent' };
+const isMarker = (item: StepData | Marker): item is Marker => 'marker' in item;
+// Each tooltip's id, in the order the steps appear.
+let count = 0;
+const nextId = () => `map-step-${++count}`;
+---
+
+<figure class="map" data-map>
+  <p class="map-title">{title}</p>
+  <ul class="map-legend" aria-label={legendLabel}>
+    {
+      LEGEND.map((kind) => (
+        <li class={`map-legend-item is-${kind}`}>
+          <span class="map-swatch">
+            <Icon name={ICONS[kind]} size={16} />
+          </span>
+          <span>
+            <b>{kinds[kind].name}</b>{' '}{kinds[kind].text}
+          </span>
+        </li>
+      ))
+    }
+  </ul>
+
+  <div class="map-frame">
+    <Step id={nextId()} kind={orchestrator.kind} kindName={kinds[orchestrator.kind].name} title={orchestrator.title} text={orchestrator.text}>
+      <ul class="map-intents">
+        {orchestrator.intents.map((intent) => <li>{intent}</li>)}
+      </ul>
+    </Step>
+    <div class="map-tree">
+      <Step id={nextId()} kind={start.kind} kindName={kinds[start.kind].name} title={start.title} text={start.text}>
+        <ul class="map-buttons">
+          {
+            start.buttons.map((button) => (
+              <li>
+                <Icon name="reply" size={16} />
+                <span>{button}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </Step>
+
+      <ul class="map-fork map-branches">
+        {
+          branches.map((branch) => (
+            <li class={`map-branch${branch.lanes ? " has-lanes" : ""}`}>
+              <p class="map-choice">
+                <Icon name="reply" size={16} />
+                <span>{branch.choice}</span>
+              </p>
+              <span class="map-stem" aria-hidden="true" />
+              <Step id={nextId()} kind={branch.node.kind} kindName={kinds[branch.node.kind].name} title={branch.node.title} text={branch.node.text} />
+              {branch.lanes && (
+                <ul class="map-fork map-lanes">
+                  {branch.lanes.map((lane) => (
+                    <li class="map-lane">
+                      <p class="map-choice">
+                        <Icon name="reply" size={16} />
+                        <span>{lane.choice}</span>
+                      </p>
+                      <div class="map-choice-foot">
+                        {lane.note && <p class="map-choice-note">{lane.note}</p>}
+                        <span class="map-choice-line" aria-hidden="true" />
+                      </div>
+                      <ol class="map-steps">
+                        {lane.steps.map((item) =>
+                          isMarker(item) ? (
+                            <li class="map-marker">
+                              <span class="map-stem" aria-hidden="true" />
+                              <p class="map-marker-label">{item.marker}</p>
+                            </li>
+                          ) : (
+                            <li class="map-steps-item">
+                              <span class="map-stem" aria-hidden="true" />
+                              <Step id={nextId()} kind={item.kind} kindName={kinds[item.kind].name} title={item.title} text={item.text} outcomes={item.outcomes} />
+                            </li>
+                          )
+                        )}
+                      </ol>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {branch.end && (
+                <div class="map-end">
+                  <span class="map-stem" aria-hidden="true" />
+                  <Step id={nextId()} kind={branch.end.kind} kindName={kinds[branch.end.kind].name} title={branch.end.title} text={branch.end.text} />
+                </div>
+              )}
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<script>
+  // Each box opens its tooltip: a mouse on hover, and it stays if the box is clicked; a tap, Enter or a click opens it
+  // and closes it. The tooltip goes under its box, or over it when there is no room below, inside the window, and
+  // follows it on scroll. Without this, the button still opens its popover, in the middle of the screen.
+  const HOVER = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const EDGE = 16;
+  const GAP = 8;
+
+  for (const map of document.querySelectorAll<HTMLElement>('[data-map]')) {
+    let open: { button: HTMLElement; tip: HTMLElement } | null = null;
+
+    const place = (button: HTMLElement, tip: HTMLElement) => {
+      tip.classList.add('is-anchored');
+      const box = button.getBoundingClientRect();
+      const { offsetWidth: width, offsetHeight: height } = tip;
+      const left = Math.min(Math.max(EDGE, box.left + box.width / 2 - width / 2), window.innerWidth - EDGE - width);
+      const below = box.bottom + GAP;
+      const top = below + height > window.innerHeight - EDGE && box.top - GAP - height >= EDGE ? box.top - GAP - height : below;
+      tip.style.left = `${Math.round(Math.max(EDGE, left))}px`;
+      tip.style.top = `${Math.round(top)}px`;
+    };
+
+    for (const button of map.querySelectorAll<HTMLButtonElement>('button[popovertarget]')) {
+      const tip = document.getElementById(button.getAttribute('popovertarget') ?? '');
+      if (!tip || !('showPopover' in tip)) continue;
+      button.setAttribute('aria-expanded', 'false');
+      let pinned = false;
+      let timer = 0;
+
+      const show = () => {
+        window.clearTimeout(timer);
+        if (!tip.matches(':popover-open')) tip.showPopover();
+        place(button, tip);
+      };
+      const hide = () => {
+        if (tip.matches(':popover-open')) tip.hidePopover();
+      };
+      const hideSoon = (event: PointerEvent) => {
+        if (event.pointerType !== 'mouse' || pinned) return;
+        timer = window.setTimeout(hide, 150);
+      };
+
+      tip.addEventListener('toggle', (event) => {
+        const isOpen = (event as ToggleEvent).newState === 'open';
+        button.setAttribute('aria-expanded', String(isOpen));
+        if (isOpen) open = { button, tip };
+        else {
+          pinned = false;
+          if (open?.tip === tip) open = null;
+        }
+      });
+
+      // A click opens it and keeps it open; on an open one that a click kept, it closes it.
+      button.addEventListener('click', (event) => {
+        event.preventDefault();
+        if (tip.matches(':popover-open') && pinned) hide();
+        else {
+          show();
+          pinned = true;
+        }
+      });
+
+      button.addEventListener('pointerenter', (event) => {
+        if (event.pointerType === 'mouse' && HOVER.matches) show();
+      });
+      button.addEventListener('pointerleave', hideSoon);
+      tip.addEventListener('pointerenter', () => window.clearTimeout(timer));
+      tip.addEventListener('pointerleave', hideSoon);
+    }
+
+    const follow = () => {
+      if (open) place(open.button, open.tip);
+    };
+    window.addEventListener('scroll', follow, { passive: true });
+    window.addEventListener('resize', follow);
+  }
+</script>
+
+<style>
+  /* The lines: in the secondary text color, so they read as 3:1 on the paper. On a narrow column they run on the left,
+     --map-x from the start of each step; from 46rem, through the middle. */
+  .map {
+    --map-line: var(--color-text-secondary);
+    --map-stem: var(--space-5);
+    --map-gap: var(--space-4);
+    --map-x: var(--space-5);
+    --map-indent: var(--space-10);
+    --map-fork-gap: var(--space-8);
+    --map-tick: 1rem;
+    width: min(100%, var(--layout-figure));
+    margin-block: var(--space-12);
+  }
+
+  :global(.prose) > .map {
+    max-width: none;
+  }
+
+  :global(.prose) > .map + :global(*) {
+    margin-top: 0;
+  }
+
+  .map ul,
+  .map ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .map li {
+    margin: 0;
+  }
+
+  .map-title {
+    font-size: var(--type-size-base);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  /* The legend: each kind as it looks in the map, then its name and what it is, one under the other. */
+  .map ul.map-legend {
+    display: grid;
+    gap: var(--space-2) var(--space-6);
+    margin: var(--space-3) 0 var(--space-8);
+    color: var(--color-text-secondary);
+    font-size: var(--type-size-sm);
+    line-height: 1.4;
+  }
+
+  .map-legend-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .map-legend-item b {
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+
+  .map-swatch {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-media);
+    color: var(--color-text-secondary);
+  }
+
+  .is-flow > .map-swatch {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
+
+  .is-agent > .map-swatch,
+  .is-orchestrator > .map-swatch {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-paper);
+  }
+
+  .is-human > .map-swatch {
+    border-style: dashed;
+    border-color: var(--color-text-secondary);
+  }
+
+  /* The orchestrator agent: a dashed frame in the accent around the whole tree, since it reads every step, with its box
+     at the top, as wide as its text. */
+  .map-frame {
+    padding: var(--space-3);
+    border: 1px dashed var(--color-accent);
+    border-radius: var(--radius-card);
+  }
+
+  /* A box as wide as its text keeps its info icon apart from the name, as the boxes of the columns do. */
+  .map-frame > :global(.map-step) {
+    width: fit-content;
+    max-width: 100%;
+    margin-bottom: var(--space-6);
+    column-gap: var(--space-6);
+  }
+
+  /* In its tooltip, the intents it takes customers to, as a row of tags. */
+  .map .map-intents {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+
+  .map-intents > li {
+    padding: 2px var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    font-size: var(--type-size-sm);
+    line-height: 1.3;
+  }
+
+  /* The first message's buttons, in its tooltip. */
+  .map .map-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+
+  .map-buttons > li,
+  .map-choice {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    width: fit-content;
+    min-height: 2rem;
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-paper);
+    color: var(--color-accent);
+    font-size: var(--type-size-sm);
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  .map-buttons :global(svg),
+  .map-choice :global(svg) {
+    flex: none;
+  }
+
+  .map-choice-note {
+    margin-top: var(--space-1);
+    color: var(--color-text-secondary);
+    font-family: var(--font-data);
+    font-size: var(--type-size-tag);
+    line-height: 1.2;
+  }
+
+  /* Under a lane's button, down to its first step: only side by side, where the lanes' first steps line up. */
+  .map-choice-line {
+    display: none;
+  }
+
+  /* A line down with its arrow, between two steps. */
+  .map-stem {
+    position: relative;
+    display: block;
+    height: var(--map-stem);
+  }
+
+  .map-stem::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 5px;
+    left: var(--map-x);
+    border-left: 1px solid var(--map-line);
+  }
+
+  .map-stem::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: calc(var(--map-x) - 4px);
+    border-top: 5px solid var(--map-line);
+    border-inline: 4.5px solid transparent;
+  }
+
+  /* Where the AI agent starts: a dashed line in the accent, with its name under it. */
+  .map-marker-label {
+    padding-top: var(--space-2);
+    border-top: 1px dashed var(--color-accent);
+    color: var(--color-accent);
+    font-family: var(--font-data);
+    font-size: var(--type-size-tag);
+    line-height: 1.3;
+    text-align: center;
+  }
+
+  /* A fork on a narrow column: a rail on the left, from the step above to each branch's button, which hangs from it. */
+  .map .map-fork {
+    position: relative;
+    display: grid;
+    gap: var(--map-fork-gap);
+    margin-top: var(--map-stem);
+  }
+
+  .map-fork::before {
+    content: '';
+    position: absolute;
+    top: calc(-1 * var(--map-stem));
+    left: var(--map-x);
+    height: var(--map-stem);
+    border-left: 1px solid var(--map-line);
+  }
+
+  .map-fork > li {
+    position: relative;
+    padding-left: var(--map-indent);
+  }
+
+  .map-fork > li::before {
+    content: '';
+    position: absolute;
+    top: calc(-1 * var(--map-fork-gap));
+    bottom: 0;
+    left: var(--map-x);
+    border-left: 1px solid var(--map-line);
+  }
+
+  .map-fork > li:first-child::before {
+    top: 0;
+  }
+
+  .map-fork > li:last-child::before {
+    bottom: auto;
+    height: calc(var(--map-fork-gap) + var(--map-tick));
+  }
+
+  .map-fork > li:first-child:last-child::before {
+    height: var(--map-tick);
+  }
+
+  .map-fork > li::after {
+    content: '';
+    position: absolute;
+    top: var(--map-tick);
+    left: var(--map-x);
+    width: calc(var(--map-indent) - var(--map-x));
+    border-top: 1px solid var(--map-line);
+  }
+
+  /* Where the lanes meet: on a narrow column, after the last one, with no line, since the rail ends at it. */
+  .map-end {
+    margin-top: var(--map-fork-gap);
+  }
+
+  .map-end > .map-stem {
+    display: none;
+  }
+
+  /* From a 46rem column: the branches and the lanes side by side, in columns as wide as each other, with a line across
+     their tops from the step above and, for the lanes, another across their bottoms to the step where they meet. */
+  @container (min-width: 46rem) {
+    .map {
+      --map-x: calc(50% - 0.5px);
+    }
+
+    .map-frame {
+      padding: var(--space-6);
+    }
+
+    /* The legend in two columns, each as tall as its own items: the template, the bot and the person on the left, the
+       Flows and the agents on the right, from the Flows on. */
+    .map ul.map-legend {
+      display: block;
+      columns: 2;
+      column-gap: var(--space-6);
+    }
+
+    .map-legend-item {
+      break-inside: avoid;
+    }
+
+    .map .map-legend-item:not(:last-child) {
+      margin-bottom: var(--space-2);
+    }
+
+    .map-legend-item.is-flow {
+      break-before: column;
+      margin-top: 0;
+    }
+
+    .map-choice {
+      margin-inline: auto;
+    }
+
+    /* The first step, in the middle, as wide as its kind and its name on one line each, his call of 2026-12-15: about
+       a column of the branches. A step the lanes hang from, as wide as one lane, which is as wide. */
+    .map-tree > :global(.map-step) {
+      width: max-content;
+      max-width: 100%;
+      margin-inline: auto;
+      column-gap: var(--space-6);
+    }
+
+    .has-lanes > :global(.map-step),
+    .map-end > :global(.map-step) {
+      width: calc((100% - 2 * var(--map-gap)) / 3);
+      margin-inline: auto;
+    }
+
+    .map-choice-note {
+      text-align: center;
+    }
+
+    .map-fork {
+      column-gap: var(--map-gap);
+      align-items: stretch;
+    }
+
+    .map-fork::before {
+      left: calc(50% - 0.5px);
+    }
+
+    .map-fork > li {
+      display: flex;
+      flex-direction: column;
+      padding: var(--map-stem) 0 0;
+    }
+
+    .map-fork > li::before,
+    .map-fork > li:first-child::before,
+    .map-fork > li:last-child::before,
+    .map-fork > li:first-child:last-child::before {
+      top: 0;
+      bottom: auto;
+      left: calc(50% - 0.5px);
+      height: var(--map-stem);
+    }
+
+    /* The line across the tops, from the first column's middle to the last one's. */
+    .map-fork > li::after {
+      content: none;
+    }
+
+    .map-branches {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .map-branches > li:first-child {
+      grid-column: span 3;
+    }
+
+    .map-lanes {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .map-branches::after,
+    .map-lanes::after,
+    .map-end::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      border-top: 1px solid var(--map-line);
+    }
+
+    /* The branches: three columns for the first, one for the second. */
+    .map-branches::after {
+      left: calc((3 * (100% - 3 * var(--map-gap)) / 4 + 2 * var(--map-gap)) / 2);
+      right: calc((100% - 3 * var(--map-gap)) / 8);
+    }
+
+    .map-lanes::after,
+    .map-end::before {
+      left: calc((100% - 2 * var(--map-gap)) / 6);
+      right: calc((100% - 2 * var(--map-gap)) / 6);
+    }
+
+    /* The lanes share three rows, the buttons, their notes and the steps, so their first steps line up whatever the
+       length of each note: his call, 2026-12-15. Under a note shorter than the longest, or under a button with none,
+       a line goes on down to the step. */
+    .map .map-lanes {
+      row-gap: 0;
+    }
+
+    .map-lanes > .map-lane {
+      display: grid;
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+      row-gap: 0;
+    }
+
+    .map-lane > .map-choice {
+      grid-row: 1;
+    }
+
+    .map-choice-foot {
+      display: flex;
+      flex-direction: column;
+      grid-row: 2;
+    }
+
+    .map-choice-line {
+      display: block;
+      flex: 1;
+      align-self: center;
+      width: 0;
+      border-left: 1px solid var(--map-line);
+    }
+
+    /* Each lane runs its line down to the bottom, to the line across. */
+    .map-lane > .map-steps {
+      display: flex;
+      flex-direction: column;
+      grid-row: 3;
+    }
+
+    .map-lane > .map-steps::after {
+      content: '';
+      flex: 1;
+      align-self: center;
+      width: 0;
+      min-height: var(--map-stem);
+      border-left: 1px solid var(--map-line);
+    }
+
+    .map-end {
+      position: relative;
+      margin-top: 0;
+    }
+
+    .map-end > .map-stem {
+      display: block;
+    }
+  }
+
+  figcaption {
+    max-width: var(--layout-prose);
+    margin-top: var(--space-6);
+    color: var(--color-text-secondary);
+    font-size: var(--type-size-sm);
+    line-height: 1.5;
+  }
+</style>

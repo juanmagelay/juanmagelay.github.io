@@ -1,0 +1,66 @@
+---
+// Several BigNumber side by side, such as a case's three results, at the width of a large Figure: three columns from
+// 40rem, one below. Side by side they share their rows, so the comparisons start at the same height under labels of
+// one line or three. They share where and when they come from, said once under them, in the data font.
+interface Props {
+  /** Where and when the numbers come from, such as "May 2020 · the shop's dashboard". */
+  source: string;
+}
+
+const { source } = Astro.props;
+---
+
+<div class="big-number-grid">
+  <div class="big-number-grid-items"><slot /></div>
+  <p class="big-number-grid-source">{source}</p>
+</div>
+
+<style>
+  .big-number-grid {
+    width: min(100%, var(--layout-figure));
+    margin-block: var(--space-12);
+  }
+
+  :global(.prose) > .big-number-grid {
+    max-width: none;
+  }
+
+  :global(.prose) > .big-number-grid:first-child {
+    margin-top: 0;
+  }
+
+  :global(.prose) > .big-number-grid + :global(*) {
+    margin-top: 0;
+  }
+
+  .big-number-grid-items {
+    display: grid;
+    gap: var(--space-8);
+  }
+
+  .big-number-grid-items > :global(.big-number) {
+    margin-block: 0;
+  }
+
+  .big-number-grid-source {
+    margin-top: var(--space-6);
+    color: var(--color-text-secondary);
+    font-family: var(--font-data);
+    font-size: var(--type-size-tag);
+    line-height: 1.4;
+  }
+
+  @media (width >= 40rem) {
+    .big-number-grid-items {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0 var(--space-6);
+    }
+
+    .big-number-grid-items > :global(.big-number) {
+      display: grid;
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+      align-content: start;
+    }
+  }
+</style>

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { assertBuilt, findDashes } from './site-checks.mjs';
+import { assertBuilt, findDashes, unlistedCaseStudies } from './site-checks.mjs';
 import { LANGS, localizePath, ui } from '../src/i18n.mjs';
 import { site } from '../src/site.config.mjs';
 
@@ -471,9 +471,15 @@ test("every case head moves its tags down and left with a rule that outweighs Ta
   assert.match(rule[2], /margin-left:calc\(/);
 });
 
+// Unlisted cases end with the newest case too (tests/case-studies.test.mjs), but no case leads to them.
 test('every case study ends with the card of the next one', () => {
   const dir = join(dist, 'case-studies');
-  const slugs = existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name) : [];
+  const unlisted = unlistedCaseStudies(casesDir);
+  const slugs = existsSync(dir)
+    ? readdirSync(dir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory() && !unlisted.includes(entry.name))
+        .map((entry) => entry.name)
+    : [];
   assert.ok(slugs.length > 1, 'Expected two cases or more');
   const targets = slugs.map((slug) => {
     const html = read(`/case-studies/${slug}/`);
@@ -485,23 +491,32 @@ test('every case study ends with the card of the next one', () => {
   assert.equal(new Set(targets).size, slugs.length, 'Two cases link to the same next case');
 });
 
-// Scenario: la tarjeta del caso destacado en el home muestra el título, la bajada y los datos.
+// Scenario: la tarjeta del caso en la home muestra el título y la bajada; Next case muestra los datos.
+// The home shows the 2 newest cases, his call of 2026-12-15: the Portal's card, while it is one of them, has its title
+// and its subtitle and no facts; the facts show in Next case, on the collections case, which leads to the Portal.
 for (const lang of LANGS) {
   const path = localizePath('/', lang);
   const html = read(path);
   const href = localizePath(CASE_PATH, lang);
-  const card = html.match(/<article\b[^>]*class="[^"]*\bcase-card\b[^"]*"[^>]*>([\s\S]*?)<\/article>/)?.[1] ?? '';
-  const featured = card.includes(`href="${href}"`);
-  const skip = !featured && lang !== 'en';
+  const card = [...html.matchAll(/<article\b[^>]*class="[^"]*\bcase-card\b[^"]*"[^>]*>([\s\S]*?)<\/article>/g)]
+    .map(([, inner]) => inner)
+    .find((inner) => inner.includes(`href="${href}"`));
+  const skip = !card;
 
-  test(`${path}: the featured case card shows the title, the subtitle and the three facts`, { skip }, () => {
-    assert.ok(featured, `The featured case is not ${href}`);
+  test(`${path}: the Portal's case card shows its title and its subtitle, no facts`, { skip }, () => {
     const title = stripTags(card.match(/<h3\b[^>]*class="case-card-title"[^>]*>([\s\S]*?)<\/h3>/)?.[1] ?? '');
     const summary = stripTags(card.match(/<p\b[^>]*class="case-card-summary"[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? '');
-    const facts = [...(card.match(/<ul\b[^>]*class="case-card-highlights"[^>]*>([\s\S]*?)<\/ul>/)?.[1] ?? '').matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map(
+    assert.ok(!card.includes('case-card-highlights'), 'The home card shows the facts');
+    if (lang === 'en') assert.deepEqual({ title, summary }, { title: CARD.title, summary: CARD.description });
+  });
+
+  const collections = read(localizePath('/case-studies/ai-collections/', lang));
+  const next = collections.match(/<section\b[^>]*class="[^"]*\bnext-case\b[^"]*"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? '';
+  test(`${localizePath('/case-studies/ai-collections/', lang)}: Next case shows the Portal's three facts`, { skip: !next.includes(`href="${href}"`) }, () => {
+    const facts = [...(next.match(/<ul\b[^>]*class="case-card-highlights"[^>]*>([\s\S]*?)<\/ul>/)?.[1] ?? '').matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map(
       ([, fact]) => stripTags(fact)
     );
     assert.equal(facts.length, 3, 'Expected three facts');
-    if (lang === 'en') assert.deepEqual({ title, summary, facts }, { title: CARD.title, summary: CARD.description, facts: HIGHLIGHTS });
+    if (lang === 'en') assert.deepEqual(facts, HIGHLIGHTS);
   });
 }

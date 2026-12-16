@@ -1,0 +1,295 @@
+---
+// Several limits, one per row, each against its own reference: a name, a meter and a figure per row, meters aligned.
+// The fill is the reference, such as a typical day's orders, and the track is the limit set from it, so
+// the room left over reads at a glance. Made for the collections case study. The fill is
+// the accent and the track a light step of it (blue on blue); every figure is printed in the row, so nothing depends
+// on the meter, and screen readers get the text and skip the meters.
+// Optional `tryIt`: a field where the reader writes a message and a meter of their own fills against the limit, as
+// they type. It needs JavaScript, so it stays hidden without it; the count reaches screen readers as a status, a beat
+// after the typing stops. Medium's import does not keep it: it goes to Medium as an image.
+interface Row {
+  /** What is limited, such as "Orders per day". */
+  label: string;
+  /** The reference, such as 20. */
+  value: number;
+  /** The limit, such as 50. */
+  max: number;
+  /** Both, as the row prints them, such as "20 of 50". */
+  figure: string;
+  /** Where the reference came from, such as "A typical day in May". */
+  note?: string;
+}
+
+interface TryIt {
+  /** The field's label, such as "Write a review". */
+  label: string;
+  max: number;
+  /** The count as it reads, with {count} for the number, such as "{count} of 200 characters". */
+  counter: string;
+  /** The same, once the message passes the limit. */
+  over: string;
+}
+
+interface Props {
+  /** What the chart shows, over it. */
+  title: string;
+  /** The legend's names for the fill and the track, such as "Reference" and "Limit". */
+  legend: { value: string; max: string };
+  rows: Row[];
+  tryIt?: TryIt;
+  /** Prefix of the field's ids. */
+  id?: string;
+}
+
+const { title, legend, rows, tryIt, id = 'meter-list' } = Astro.props;
+const width = (value: number, max: number) => `${Math.max(0, Math.min(100, (value / max) * 100))}%`;
+---
+
+<figure class="meter-list">
+  <figcaption class="meter-list-head">
+    <span class="meter-list-title">{title}</span>
+    <span class="meter-list-legend" aria-hidden="true">
+      <span class="meter-list-key"><span class="meter-list-swatch is-value" />{legend.value}</span>
+      <span class="meter-list-key"><span class="meter-list-swatch is-max" />{legend.max}</span>
+    </span>
+  </figcaption>
+
+  <ul class="meter-list-rows">
+    {
+      rows.map((row) => (
+        <li class="meter-list-row">
+          <p class="meter-list-line">
+            <span class="meter-list-label">{row.label}</span>
+            <span class="meter-list-figure">{row.figure}</span>
+          </p>
+          <span class="meter-list-track" aria-hidden="true">
+            <span class="meter-list-fill" style={`width: ${width(row.value, row.max)}`} />
+          </span>
+          {row.note && <p class="meter-list-note">{row.note}</p>}
+        </li>
+      ))
+    }
+  </ul>
+
+  {
+    tryIt && (
+      <div
+        class="meter-list-try"
+        data-meter-try
+        data-max={tryIt.max}
+        data-counter={tryIt.counter}
+        data-over={tryIt.over}
+        hidden
+      >
+        <label class="meter-list-label" for={`${id}-try`}>
+          {tryIt.label}
+        </label>
+        <textarea class="meter-list-field" id={`${id}-try`} rows="3" aria-describedby={`${id}-count`} data-meter-try-field />
+        <p class="meter-list-line">
+          <span class="meter-list-figure" id={`${id}-count`} data-meter-try-count />
+        </p>
+        <span class="meter-list-track" aria-hidden="true">
+          <span class="meter-list-fill" style="width: 0%" data-meter-try-fill />
+        </span>
+        <p class="visually-hidden" role="status" data-meter-try-status />
+      </div>
+    )
+  }
+</figure>
+
+<script>
+  // Count what the reader writes against the limit. Characters are counted as people see them, so an emoji is one.
+  const format = new Intl.NumberFormat(document.documentElement.lang || undefined);
+  for (const box of document.querySelectorAll<HTMLElement>('[data-meter-try]')) {
+    const field = box.querySelector<HTMLTextAreaElement>('[data-meter-try-field]');
+    const count = box.querySelector<HTMLElement>('[data-meter-try-count]');
+    const fill = box.querySelector<HTMLElement>('[data-meter-try-fill]');
+    const status = box.querySelector<HTMLElement>('[data-meter-try-status]');
+    if (!field || !count || !fill || !status) continue;
+    const max = Number(box.dataset.max);
+    let timer: number | undefined;
+    const update = (announce: boolean) => {
+      const length = [...field.value].length;
+      const text = (length > max ? box.dataset.over : box.dataset.counter)?.replace('{count}', format.format(length)) ?? '';
+      count.textContent = text;
+      fill.style.width = `${Math.min(100, (length / max) * 100)}%`;
+      box.toggleAttribute('data-over-limit', length > max);
+      window.clearTimeout(timer);
+      if (announce) timer = window.setTimeout(() => (status.textContent = text), 600);
+    };
+    field.addEventListener('input', () => update(true));
+    update(false);
+    box.hidden = false;
+  }
+</script>
+
+<style>
+  .meter-list {
+    margin-block: var(--space-12);
+  }
+
+  :global(.prose) > .meter-list + :global(*) {
+    margin-top: 0;
+  }
+
+  .meter-list-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-6);
+    margin-bottom: var(--space-6);
+  }
+
+  .meter-list-title {
+    font-family: var(--font-text);
+    font-size: var(--type-size-base);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .meter-list-legend {
+    display: flex;
+    gap: var(--space-4);
+    color: var(--color-text-secondary);
+    font-family: var(--font-data);
+    font-size: var(--type-size-meta);
+  }
+
+  .meter-list-key {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .meter-list-swatch {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 3px;
+  }
+
+  .meter-list-swatch.is-value {
+    background: var(--color-accent);
+  }
+
+  .meter-list-swatch.is-max {
+    background: var(--meter-track);
+  }
+
+  .meter-list-rows {
+    display: grid;
+    gap: var(--space-6);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Inside an article, the prose spacing between list items would push every item after the first down. */
+  .meter-list-row {
+    margin: 0;
+  }
+
+  .meter-list-line {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-4);
+    margin: 0 0 var(--space-2);
+    font-size: var(--type-size-sm);
+    line-height: 1.4;
+  }
+
+  .meter-list-label {
+    font-size: var(--type-size-sm);
+  }
+
+  /* Figures line up down the rows. */
+  .meter-list-figure {
+    font-family: var(--font-data);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The limit's track: a light step of the accent, so the meter reads blue on blue. */
+  .meter-list {
+    --meter-track: color-mix(in srgb, var(--color-accent) 22%, var(--color-paper));
+  }
+
+  .meter-list-track {
+    display: block;
+    height: 0.75rem;
+    border-radius: var(--radius-pill);
+    background: var(--meter-track);
+  }
+
+  .meter-list-fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--color-accent);
+  }
+
+  .meter-list-note {
+    margin: var(--space-2) 0 0;
+    color: var(--color-text-secondary);
+    font-size: var(--type-size-meta);
+    line-height: 1.5;
+  }
+
+  .meter-list-try {
+    display: grid;
+    gap: var(--space-2);
+    margin-top: var(--space-8);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .meter-list-try[hidden] {
+    display: none;
+  }
+
+  .meter-list-field {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font: inherit;
+    font-size: var(--type-size-base);
+    line-height: 1.5;
+    resize: vertical;
+  }
+
+  .meter-list-field:hover {
+    border-color: var(--color-text-secondary);
+  }
+
+  .meter-list-try .meter-list-line {
+    margin: var(--space-2) 0 0;
+    justify-content: flex-end;
+  }
+
+  /* Past the limit the meter is full and the count says so in words. */
+  [data-over-limit] .meter-list-figure {
+    font-weight: 600;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .meter-list-try .meter-list-fill {
+      transition: width 120ms ease;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .meter-list-fill,
+    .meter-list-swatch.is-value {
+      background: CanvasText;
+    }
+
+    .meter-list-track,
+    .meter-list-swatch.is-max {
+      background: Canvas;
+      outline: 1px solid CanvasText;
+    }
+  }
+</style>

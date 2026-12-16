@@ -1,0 +1,937 @@
+---
+// A sketch of the bank's dashboard as the Auronix Portal shows it, built in Metabase and embedded in the Portal, for the
+// collections case, with its texts and made-up numbers out of this repo (CaseLock.astro). His call
+// of 2026-12-15: the layout of his screenshots, with tabs, in a frame of the Portal (its bar and its menu, simplified),
+// with no phone number or customer data, no client's name and a tag that says the numbers are fictional.
+// Of the nine tabs, as in the Portal, only General and AI agent open; the rest show, disabled. The tab's content scrolls
+// inside the frame, with a mouse, a finger or the keyboard (it can take focus), and the tabs slide sideways on a narrow
+// screen. Without JavaScript both tabs show, one after the other, each under its name. With it they become tabs (the
+// WAI-ARIA tabs pattern: arrow keys, Home and End move between the two that open). Pointing at a column or a month of a
+// chart, or tapping it, names its values in a tooltip (DashboardChart.astro).
+// The Portal's frame is decoration, as in a screenshot: screen readers skip it and read the dashboard. It takes the
+// Portal's anatomy (its bar, its menu of channels and sections, its path over a line, lines and no shadows) in the
+// site's colors and type, his call of 2026-12-15; nothing of Auronix's design system goes in. Medium's import doesn't
+// keep it: there it goes in as an image.
+import Icon from './Icon.astro';
+import DashboardChart from './DashboardChart.astro';
+import { languages, type Lang } from '../i18n.mjs';
+import { dashboardFormat, type Format } from '../lib/dashboard-format.mjs';
+
+interface Kpi {
+  label: string;
+  value: number;
+  format: Format;
+}
+
+interface Props {
+  lang: Lang;
+  caption: { before: string; link: string; after: string; href: string };
+  fictional: string;
+  shell: { search: string; support: string; history: string; menu: string[]; hide: string; crumbs: string };
+  bank: string;
+  export: string;
+  tabsLabel: string;
+  scrollLabel: string;
+  tabs: { label: string; panel?: 'general' | 'agent' }[];
+  filtersLabel: string;
+  filters: { from: string; to: string; interval: string; daily: string; campaigns: string; product: string; card: string };
+  period: { from: string; to: string };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  general: any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  agent: any;
+  /** Prefix of the ids that tie each tab to its panel. */
+  id?: string;
+}
+
+const { lang, caption, fictional, shell, bank, tabsLabel, scrollLabel, tabs, filtersLabel, filters, period, general, agent, id = 'dash' } = Astro.props;
+const f = dashboardFormat(languages[lang].locale);
+const MENU_ICONS = ['chat', 'campaign', 'smart_toy', 'donut_small', 'description', 'photo_library', 'sms'];
+// The Portal's menu: each channel, WhatsApp open with its sections and SMS closed, and the custom dashboards, where
+// this one lives, selected.
+const CHANNELS = [0, 6];
+const ACTIVE = 4;
+const tabId = (panel: string) => `${id}-tab-${panel}`;
+const panelId = (panel: string) => `${id}-panel-${panel}`;
+const label = (panel: string) => tabs.find((tab) => tab.panel === panel)?.label ?? '';
+const kpis = (list: Kpi[]) => list.map((kpi) => ({ ...kpi, text: f.value(kpi.value, kpi.format) }));
+const campaign = agent.table.rows[0]?.campaign ?? '';
+const generalFilters = [
+  [filters.from, f.date(period.from)],
+  [filters.to, f.date(period.to)],
+  [filters.interval, filters.daily],
+  [filters.campaigns, campaign],
+  [filters.product, filters.card],
+];
+const agentFilters = [generalFilters[0], generalFilters[1], generalFilters[3]];
+const tableId = `${id}-table`;
+---
+
+<figure class="dash" data-dash>
+  <div class="dash-window">
+    <div class="dash-top" aria-hidden="true">
+      <span class="dash-brand">Auronix</span>
+      <span class="dash-channel"><Icon name="chat" size={16} />WhatsApp</span>
+      <span class="dash-search">
+        <Icon name="search" size={16} />
+        <span class="dash-search-text">{shell.search}</span>
+        <span class="dash-search-key">⌘K</span>
+      </span>
+      <span class="dash-top-end">
+        <span class="dash-top-link">{shell.support}</span>
+        <span class="dash-top-link">{shell.history}</span>
+        <Icon class="dash-top-help" name="help" size={20} />
+        <Icon name="notifications" size={20} />
+        <span class="dash-avatar"><Icon name="account_circle" size={20} /></span>
+      </span>
+    </div>
+
+    <div class="dash-body">
+      <div class="dash-side" aria-hidden="true">
+        <ul>
+          {
+            shell.menu.map((item, index) => (
+              <li class:list={[CHANNELS.includes(index) ? 'is-channel' : 'is-section', index === ACTIVE && 'is-active']}>
+                <Icon name={MENU_ICONS[index]} size={20} />
+                <span>{item}</span>
+                {CHANNELS.includes(index) && <Icon class="dash-side-fold" name={index === 0 ? 'expand_less' : 'expand_more'} size={16} />}
+              </li>
+            ))
+          }
+        </ul>
+        <span class="dash-side-hide"><Icon name="logout" size={20} />{shell.hide}</span>
+      </div>
+
+      <div class="dash-main">
+        <p class="dash-crumbs" aria-hidden="true">
+          <span>{shell.crumbs}</span><Icon name="chevron_right" size={16} /><span class="dash-crumb-here">{bank}</span>
+        </p>
+
+        <div class="dash-card">
+          <div class="dash-head">
+            <p class="dash-bank">{bank}</p>
+            <p class="dash-fictional">{fictional}</p>
+            <span class="dash-export" aria-hidden="true">{Astro.props.export}</span>
+          </div>
+
+          <div class="dash-tabs" aria-label={tabsLabel} data-dash-tabs>
+            {
+              tabs.map((tab) => (
+                <button
+                  class="dash-tab"
+                  type="button"
+                  id={tab.panel ? tabId(tab.panel) : undefined}
+                  aria-controls={tab.panel ? panelId(tab.panel) : undefined}
+                  data-dash-tab={tab.panel ?? ''}
+                  disabled
+                >
+                  {tab.label}
+                </button>
+              ))
+            }
+          </div>
+
+          <div class="dash-scroll" tabindex="0" role="region" aria-label={scrollLabel} data-dash-scroll>
+            <div class="dash-panel" id={panelId('general')} data-dash-panel>
+              <p class="dash-panel-title">{label('general')}</p>
+              <div class="dash-filters" role="group" aria-label={filtersLabel}>
+                {
+                  generalFilters.map(([name, value]) => (
+                    <p class="dash-filter">
+                      <span class="dash-filter-name">{name}</span>{' '}
+                      <span class="dash-filter-value">
+                        {value}
+                        <Icon name="expand_more" size={16} />
+                      </span>
+                    </p>
+                  ))
+                }
+              </div>
+
+              <p class="dash-heading">{general.title}</p>
+              <div class="dash-section">
+                <p class="dash-section-title">{general.commitments.title}</p>
+                <ul class="dash-kpis">
+                  {
+                    kpis(general.commitments.kpis).map((kpi) => (
+                      <li class="dash-kpi">
+                        <span class="dash-kpi-label">{kpi.label}</span>{' '}
+                        <span class="dash-kpi-value">{kpi.text}</span>
+                      </li>
+                    ))
+                  }
+                </ul>
+                <DashboardChart chart={general.commitments.chart} lang={lang} />
+              </div>
+
+              <div class="dash-section">
+                <p class="dash-section-title">{general.analysis.title}</p>
+                <div class="dash-grid">
+                  {general.analysis.charts.map((chart: any) => <DashboardChart chart={chart} lang={lang} />)}
+                </div>
+              </div>
+
+              <div class="dash-section">
+                <p class="dash-section-title">{general.dayAndHour.title}</p>
+                <div class="dash-grid">
+                  {general.dayAndHour.charts.map((chart: any) => <DashboardChart chart={chart} lang={lang} />)}
+                </div>
+              </div>
+
+              <div class="dash-section">
+                <p class="dash-section-title">{general.handling.title}</p>
+                <ul class="dash-kpis">
+                  {
+                    kpis(general.handling.kpis).map((kpi) => (
+                      <li class="dash-kpi">
+                        <span class="dash-kpi-label">{kpi.label}</span>{' '}
+                        <span class="dash-kpi-value">{kpi.text}</span>
+                      </li>
+                    ))
+                  }
+                </ul>
+                <DashboardChart chart={general.handling.chart} lang={lang} />
+              </div>
+            </div>
+
+            <div class="dash-panel" id={panelId('agent')} data-dash-panel>
+              <p class="dash-panel-title">{label('agent')}</p>
+              <div class="dash-filters" role="group" aria-label={filtersLabel}>
+                {
+                  agentFilters.map(([name, value]) => (
+                    <p class="dash-filter">
+                      <span class="dash-filter-name">{name}</span>{' '}
+                      <span class="dash-filter-value">
+                        {value}
+                        <Icon name="expand_more" size={16} />
+                      </span>
+                    </p>
+                  ))
+                }
+              </div>
+
+              <div class="dash-section">
+                <ul class="dash-kpis">
+                  {
+                    kpis(agent.kpis).map((kpi) => (
+                      <li class="dash-kpi">
+                        <span class="dash-kpi-label">{kpi.label}</span>{' '}
+                        <span class="dash-kpi-value">{kpi.text}</span>
+                      </li>
+                    ))
+                  }
+                </ul>
+                <DashboardChart chart={agent.flow} lang={lang} />
+              </div>
+
+              <div class="dash-section">
+                <p class="dash-section-title" id={tableId}>{agent.table.title}</p>
+                <div class="dash-table" tabindex="0" role="region" aria-labelledby={tableId}>
+                  <table>
+                    <thead>
+                      <tr>
+                        {agent.table.columns.map((column: string) => <th scope="col">{column}</th>)}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {
+                        agent.table.rows.map((row: any) => (
+                          <tr>
+                            <td>{f.dateTime(row.start)}</td>
+                            <td>{f.dateTime(row.last)}</td>
+                            <td>{row.product}</td>
+                            <td>{row.campaign}</td>
+                            <td class="dash-id">{row.id}</td>
+                            <td>
+                              <span class:list={['dash-dot', `is-${row.color}`]} aria-hidden="true" />
+                              {row.outcome}
+                            </td>
+                          </tr>
+                        ))
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dash-tip" data-dash-tip aria-hidden="true" hidden></div>
+
+  <figcaption>
+    {caption.before}<a href={caption.href}>{caption.link}</a>{caption.after}
+  </figcaption>
+</figure>
+
+<script>
+  // The two tabs that open, then the tooltips of the charts.
+  const EDGE = 8;
+
+  for (const dash of document.querySelectorAll<HTMLElement>('[data-dash]')) {
+    const row = dash.querySelector<HTMLElement>('[data-dash-tabs]');
+    const scroll = dash.querySelector<HTMLElement>('[data-dash-scroll]');
+    const tabs = [...dash.querySelectorAll<HTMLButtonElement>('[data-dash-tab]')];
+    const open = tabs.filter((tab) => tab.dataset.dashTab);
+    const tip = dash.querySelector<HTMLElement>('[data-dash-tip]');
+
+    if (row && scroll && open.length) {
+      row.setAttribute('role', 'tablist');
+      dash.classList.add('is-interactive');
+      for (const tab of tabs) {
+        tab.setAttribute('role', 'tab');
+        if (tab.dataset.dashTab) tab.disabled = false;
+        else tab.setAttribute('aria-selected', 'false');
+      }
+
+      // Keeps the tab in view in its row, without moving the page.
+      const reveal = (tab: HTMLElement) => {
+        const start = tab.offsetLeft;
+        if (start < row.scrollLeft || start + tab.offsetWidth > row.scrollLeft + row.clientWidth) {
+          row.scrollLeft = Math.max(0, start - (row.clientWidth - tab.offsetWidth) / 2);
+        }
+      };
+
+      const select = (selected: HTMLButtonElement, focus = false) => {
+        for (const tab of open) {
+          const isSelected = tab === selected;
+          const panel = document.getElementById(tab.getAttribute('aria-controls') ?? '');
+          tab.setAttribute('aria-selected', String(isSelected));
+          tab.tabIndex = isSelected ? 0 : -1;
+          if (panel) {
+            panel.setAttribute('role', 'tabpanel');
+            panel.setAttribute('aria-labelledby', tab.id);
+            panel.hidden = !isSelected;
+          }
+        }
+        scroll.scrollTop = 0;
+        reveal(selected);
+        if (focus) selected.focus();
+      };
+
+      select(open[0]);
+      // At the start, both tabs that open in view, when they fit.
+      const first = open[0].offsetLeft;
+      const end = open[open.length - 1].offsetLeft + open[open.length - 1].offsetWidth;
+      if (end - first <= row.clientWidth) row.scrollLeft = Math.max(0, first - (row.clientWidth - (end - first)) / 2);
+      open.forEach((tab, index) => {
+        tab.addEventListener('click', () => select(tab));
+        tab.addEventListener('keydown', (event) => {
+          const last = open.length - 1;
+          const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: last }[event.key];
+          if (next === undefined) return;
+          event.preventDefault();
+          select(open[(next + open.length) % open.length], true);
+        });
+      });
+    }
+
+    // A chart's tooltip: over the column or the point, inside the window; a mouse shows it on hover, a tap or a click
+    // shows it and hides it. Scrolling hides it.
+    if (!tip) continue;
+    // In the body, so its fixed position counts from the window and not from a container around it.
+    document.body.append(tip);
+    let current: HTMLElement | null = null;
+    const hide = () => {
+      tip.hidden = true;
+      current = null;
+    };
+    const show = (target: HTMLElement) => {
+      const anchor = target.querySelector<HTMLElement>('[data-tip-anchor]') ?? target;
+      tip.textContent = target.dataset.tip ?? '';
+      tip.hidden = false;
+      const box = anchor.getBoundingClientRect();
+      const { offsetWidth: width, offsetHeight: height } = tip;
+      const left = Math.min(Math.max(EDGE, box.left + box.width / 2 - width / 2), window.innerWidth - EDGE - width);
+      const above = box.top - EDGE - height;
+      tip.style.left = `${Math.round(left)}px`;
+      tip.style.top = `${Math.round(above >= EDGE ? above : box.bottom + EDGE)}px`;
+      current = target;
+    };
+    dash.addEventListener('pointerover', (event) => {
+      if (event.pointerType !== 'mouse') return;
+      const target = (event.target as Element).closest<HTMLElement>('[data-tip]');
+      if (target) show(target);
+    });
+    dash.addEventListener('pointerout', (event) => {
+      if (event.pointerType !== 'mouse') return;
+      const target = (event.target as Element).closest<HTMLElement>('[data-tip]');
+      if (target && !target.contains(event.relatedTarget as Node | null)) hide();
+    });
+    dash.addEventListener('click', (event) => {
+      const target = (event.target as Element).closest<HTMLElement>('[data-tip]');
+      if (!target) hide();
+      else if (target === current && !window.matchMedia('(hover: hover)').matches) hide();
+      else show(target);
+    });
+    document.addEventListener('pointerdown', (event) => {
+      if (!dash.contains(event.target as Node)) hide();
+    });
+    scroll?.addEventListener('scroll', hide, { passive: true });
+    window.addEventListener('scroll', hide, { passive: true });
+  }
+</script>
+
+<style>
+  /* The Portal in the site's colors, in either theme: lines in the border's color, text in the ink and the secondary
+     text color, the accent for what is selected. */
+  .dash {
+    container-type: inline-size;
+    width: min(100%, var(--layout-figure));
+    margin-block: var(--space-12);
+  }
+
+  :global(.prose) > .dash {
+    max-width: none;
+  }
+
+  :global(.prose) > .dash + :global(*) {
+    margin-top: 0;
+  }
+
+  .dash ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .dash li {
+    margin: 0;
+  }
+
+  .dash p {
+    margin: 0;
+  }
+
+  .dash-window {
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-paper);
+    font-family: var(--font-text);
+    font-size: var(--type-size-sm);
+    line-height: 1.4;
+  }
+
+  /* The Portal's bar: the brand, the channel, the search and the account. */
+  .dash-top {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 3rem;
+    padding: 0 var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+    color: var(--color-text-secondary);
+    font-size: var(--type-size-tag);
+  }
+
+  .dash-brand {
+    color: var(--color-ink);
+    font-family: var(--font-voice);
+    font-size: var(--type-size-base);
+    font-weight: 600;
+  }
+
+  .dash-channel,
+  .dash-search {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    white-space: nowrap;
+  }
+
+  .dash-top :global(svg) {
+    flex: none;
+  }
+
+  /* The search, outlined, with its shortcut at the end; it gives up its text before the bar overflows. */
+  .dash-search {
+    display: none;
+    flex: 1;
+    min-width: 0;
+    max-width: 18rem;
+    border-radius: var(--radius-control);
+  }
+
+  .dash-search-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dash-search-key {
+    padding: 0 var(--space-1);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-media);
+    font-family: var(--font-data);
+  }
+
+  .dash-top-end {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-left: auto;
+  }
+
+  .dash-top-link {
+    display: none;
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    white-space: nowrap;
+  }
+
+  /* The help icon, from a 19rem frame: on the smallest phones the bar keeps the brand, the channel and the account. */
+  .dash-top :global(.dash-top-help) {
+    display: none;
+  }
+
+  @container (min-width: 19rem) {
+    .dash-top :global(.dash-top-help) {
+      display: block;
+    }
+  }
+
+  .dash-avatar {
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--color-border);
+    border-radius: 50%;
+  }
+
+  .dash-body {
+    display: flex;
+  }
+
+  /* The Portal's menu, from a wide frame. */
+  .dash-side {
+    display: none;
+    flex: none;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 11rem;
+    padding: var(--space-3) var(--space-2);
+    border-right: 1px solid var(--color-border);
+    color: var(--color-text-secondary);
+    font-size: var(--type-size-tag);
+  }
+
+  /* Each channel over its sections, which go in a step; the selected section in the accent. */
+  .dash-side li,
+  .dash-side-hide {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    line-height: 1.25;
+  }
+
+  .dash-side li.is-channel {
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+
+  .dash-side li.is-channel + li.is-section {
+    margin-top: var(--space-1);
+  }
+
+  .dash-side li.is-section + li.is-channel {
+    margin-top: var(--space-2);
+  }
+
+  .dash-side li.is-section {
+    margin-left: var(--space-3);
+  }
+
+  .dash-side li.is-active {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+    font-weight: 600;
+  }
+
+  .dash-side :global(.dash-side-fold) {
+    margin-left: auto;
+    color: var(--color-text-secondary);
+  }
+
+  .dash-side :global(svg) {
+    flex: none;
+  }
+
+  .dash-main {
+    --dash-pad: var(--space-3);
+    container-type: inline-size;
+    flex: 1;
+    min-width: 0;
+    padding: var(--dash-pad);
+  }
+
+  /* The path, over a line across the whole content. */
+  .dash-crumbs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin: calc(-1 * var(--dash-pad)) calc(-1 * var(--dash-pad)) var(--dash-pad);
+    padding: var(--space-2) var(--dash-pad);
+    border-bottom: 1px solid var(--color-border);
+    color: var(--color-text-secondary);
+    font-size: var(--type-size-tag);
+  }
+
+  .dash-crumb-here {
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+
+  .dash-card {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+  }
+
+  /* The dashboard's name, the tag that says its numbers are made up, and Metabase's export. */
+  .dash-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3) var(--space-4) var(--space-2);
+  }
+
+  .dash-bank {
+    font-size: var(--type-size-row);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .dash .dash-fictional {
+    padding: 2px var(--space-2);
+    border: 1px solid var(--color-accent);
+    border-radius: var(--radius-pill);
+    color: var(--color-accent);
+    font-family: var(--font-data);
+    font-size: var(--type-size-tag);
+    line-height: 1.3;
+  }
+
+  .dash-export {
+    margin-left: auto;
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    color: var(--color-text-secondary);
+    font-size: var(--type-size-tag);
+    white-space: nowrap;
+  }
+
+  /* The tabs in a row that slides sideways when it doesn't fit; the one shown, underlined in the accent. */
+  /* Positioned, so each tab's offset counts from the row. */
+  .dash-tabs {
+    position: relative;
+    display: flex;
+    overflow-x: auto;
+    padding: 0 var(--space-2);
+    border-bottom: 1px solid var(--color-border);
+    scrollbar-width: thin;
+  }
+
+  .dash-tab {
+    flex: none;
+    min-height: 2.75rem; /* 44px, like every control */
+    padding: 0 var(--space-3);
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: var(--type-size-sm);
+    white-space: nowrap;
+    cursor: default;
+  }
+
+  .dash-tab:not(:disabled) {
+    color: var(--color-ink);
+    cursor: pointer;
+  }
+
+  .dash-tab:not(:disabled):hover {
+    border-bottom-color: var(--color-border);
+  }
+
+  .dash-tab[aria-selected='true'],
+  .dash-tab[aria-selected='true']:hover {
+    border-bottom-color: var(--color-accent);
+    color: var(--color-accent);
+    font-weight: 600;
+  }
+
+  .dash-tab:focus-visible {
+    outline-offset: -2px;
+  }
+
+  /* The tab's content, as tall as the window allows, scrolling inside the frame. */
+  .dash-scroll {
+    max-height: min(36rem, 75svh);
+    overflow-y: auto;
+    padding: var(--space-4);
+  }
+
+  .dash-scroll:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .dash-panel + .dash-panel {
+    margin-top: var(--space-10);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .is-interactive .dash-panel + .dash-panel {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .dash-panel[hidden] {
+    display: none;
+  }
+
+  /* Without the tabs, each panel shows its own name; with them, the tab names it. */
+  .dash-panel-title {
+    margin-bottom: var(--space-3);
+    font-weight: 600;
+  }
+
+  .is-interactive .dash-panel-title {
+    display: none;
+  }
+
+  /* Metabase's filters: each name over its value. */
+  .dash-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-bottom: var(--space-6);
+  }
+
+  .dash-filter {
+    display: grid;
+    gap: 2px;
+  }
+
+  .dash-filter-name {
+    color: var(--color-text-secondary);
+    font-size: var(--type-size-tag);
+  }
+
+  .dash-filter-value {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-width: 8rem;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    font-size: var(--type-size-tag);
+    white-space: nowrap;
+  }
+
+  .dash-filter-value :global(svg) {
+    flex: none;
+    color: var(--color-text-secondary);
+  }
+
+  .dash-heading {
+    margin-bottom: var(--space-4);
+    font-size: var(--type-size-row);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .dash-section {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .dash-section + .dash-section {
+    margin-top: var(--space-8);
+  }
+
+  .dash-section-title {
+    font-size: var(--type-size-base);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .dash-grid {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  /* Metabase's numbers: what it counts over its value, large. */
+  .dash .dash-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    gap: var(--space-3);
+  }
+
+  .dash-kpi {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+  }
+
+  .dash-kpi-label {
+    color: var(--color-text-secondary);
+    font-size: var(--type-size-tag);
+    line-height: 1.3;
+  }
+
+  .dash-kpi-value {
+    font-size: var(--type-size-card);
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  /* The agent's conversations: a table that slides sideways when it doesn't fit. */
+  .dash-table {
+    overflow-x: auto;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+  }
+
+  .dash-table:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .dash-table table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--type-size-tag);
+    line-height: 1.3;
+  }
+
+  .dash-table th,
+  .dash-table td {
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--color-border);
+    text-align: start;
+    white-space: nowrap;
+  }
+
+  .dash-table th {
+    color: var(--color-text-secondary);
+    font-family: var(--font-data);
+    font-weight: 400;
+  }
+
+  .dash-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .dash-id {
+    font-family: var(--font-data);
+  }
+
+  .dash-dot {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-right: var(--space-2);
+    border-radius: 50%;
+  }
+
+  .dash-dot.is-accent {
+    background: var(--color-accent);
+  }
+
+  .dash-dot.is-soft {
+    background: var(--color-chart-soft);
+  }
+
+  .dash-dot.is-neutral {
+    background: var(--color-text-secondary);
+  }
+
+  /* A chart's tooltip, as the conversation map's: the paper with a line in the ink, no shadow. */
+  .dash-tip {
+    position: fixed;
+    z-index: 10;
+    max-width: 16rem;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-ink);
+    border-radius: var(--radius-control);
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-size: var(--type-size-tag);
+    line-height: 1.4;
+    white-space: pre-line;
+    pointer-events: none;
+  }
+
+  .dash-tip[hidden] {
+    display: none;
+  }
+
+  figcaption {
+    max-width: var(--layout-prose);
+    margin-top: var(--space-4);
+    color: var(--color-text-secondary);
+    font-size: var(--type-size-sm);
+    line-height: 1.5;
+  }
+
+  figcaption a {
+    color: inherit;
+    text-decoration: underline;
+  }
+
+  figcaption a:hover {
+    color: var(--color-accent);
+  }
+
+  /* From a 40rem frame, the search and the links in the bar. */
+  @container (min-width: 40rem) {
+    .dash-search {
+      display: inline-flex;
+    }
+
+    .dash-top-link {
+      display: inline;
+    }
+  }
+
+  /* From a 46rem frame, the menu on the left. */
+  @container (min-width: 46rem) {
+    .dash-side {
+      display: flex;
+    }
+
+    .dash-main {
+      --dash-pad: var(--space-4);
+    }
+  }
+
+  /* Charts two by two, from a 36rem dashboard. */
+  @container (min-width: 36rem) {
+    .dash-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

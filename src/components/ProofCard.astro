@@ -1,35 +1,50 @@
 ---
 // A proof card of the home (Figma: Proof card, with a Stat inside): a number, what it measures, and where and when
-// it comes from. In a before and after such as "2 → 7", the before and the arrow go in the secondary color, and
+// it comes from. In a before and after such as "2 → 6", the before and the arrow go in the secondary color, and
 // screen readers hear `arrowWord` ("to") instead of the arrow. Goes inside a list. Issue #8.
+// With `href`, the whole card is one link, named by its number, label and context, and it reacts on hover like the
+// case card: the border in ink and the label in the accent. The focus ring is the site's (global.css).
+// The context sits on the card's bottom padding, so the three line up when one card is taller, at least 1rem below
+// the label (his call of 2026-12-16). The row's tallest card sets the height of all of them.
 interface Props {
   number: string;
   label: string;
   context: string;
   arrowWord: string;
+  href?: string;
 }
 
-const { number, label, context, arrowWord } = Astro.props;
+const { number, label, context, arrowWord, href } = Astro.props;
 const [before, after] = number.includes(' → ') ? number.split(' → ') : [undefined, number];
+const Body = href ? 'a' : 'div';
+const link = href ? { href, 'data-umami-event': 'case-open', 'data-umami-event-location': 'home-proof' } : {};
 ---
 
 <li class="proof-card">
-  <p class="proof-number">
-    {
-      before && (
-        <span class="proof-before">
-          {before}{' '}<span aria-hidden="true">→</span><span class="visually-hidden">{arrowWord}</span>{' '}
-        </span>
-      )
-    }{after}
-  </p>
-  <p class="proof-label">{label}</p>
-  <p class="proof-context">{context}</p>
+  <Body class="proof-body" {...link}>
+    <p class="proof-number">
+      {
+        before && (
+          <span class="proof-before">
+            {before}{' '}<span aria-hidden="true">→</span><span class="visually-hidden">{arrowWord}</span>{' '}
+          </span>
+        )
+      }{after}
+    </p>
+    <p class="proof-label">{label}</p>
+    <p class="proof-context">{context}</p>
+  </Body>
 </li>
 
 <style>
   .proof-card {
     display: flex;
+  }
+
+  .proof-body {
+    container-type: inline-size;
+    display: flex;
+    flex: 1;
     flex-direction: column;
     gap: var(--space-2);
     padding: var(--space-5);
@@ -37,10 +52,24 @@ const [before, after] = number.includes(' → ') ? number.split(' → ') : [unde
     border-radius: var(--radius-card);
   }
 
-  /* Text style Display S. */
+  a.proof-body {
+    text-decoration: none;
+  }
+
+  a.proof-body:hover {
+    border-color: var(--color-ink);
+    color: inherit;
+  }
+
+  a.proof-body:hover .proof-label {
+    color: var(--color-accent);
+  }
+
+  /* Text style Display S. In three narrow columns, as a tablet shows them, it shrinks with its card so the widest,
+     "28% → 100%" (about 5.9em), stays on one line inside it. */
   .proof-number {
     font-family: var(--font-voice);
-    font-size: var(--type-size-stat);
+    font-size: min(var(--type-size-stat), 16.5cqi);
     font-weight: 700;
     line-height: var(--type-leading-display);
     letter-spacing: var(--tracking-display);
@@ -55,7 +84,10 @@ const [before, after] = number.includes(' → ') ? number.split(' → ') : [unde
     font-size: var(--type-size-sm);
   }
 
+  /* At least 1rem from the label: the body's gap plus this padding. */
   .proof-context {
+    margin-top: auto;
+    padding-top: var(--space-2);
     color: var(--color-text-secondary);
     font-family: var(--font-data);
     font-size: var(--type-size-tag);

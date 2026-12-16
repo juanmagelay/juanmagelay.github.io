@@ -68,9 +68,6 @@ const section = (html, id) => {
 // The links of the row titles in a row list, such as /writing/.
 const rowLinks = (html) => blocks(html, 'row-title').flatMap((row) => links(row.inner));
 
-// Client names that the CV ties to a number. The home keeps client results anonymous.
-const CLIENTS = ['Banorte', 'Azteca'];
-
 test('the site is built', () => {
   assertBuilt(dist);
 });
@@ -133,12 +130,21 @@ for (const lang of LANGS) {
     }
   });
 
-  test(`${path}: no proof card names a client`, () => {
-    const proof = stripTags(block(html, 'home-proof')?.inner ?? '');
-    assert.deepEqual(
-      CLIENTS.filter((client) => proof.includes(client)),
-      []
-    );
+  // No proof card names a client (his call of 2026-12-15); dist.test.mjs checks the whole site, the CV PDFs aside.
+  // Scenario: la tarjeta de cobranza lleva al caso, en el idioma de la página.
+  test(`${path}: a proof card with a link opens its case study, in the page's language`, () => {
+    const linked = copy.proof.filter((item) => item.href);
+    assert.ok(linked.length > 0, 'No proof card links to a case study');
+    const cards = blocks(html, 'proof-card');
+    for (const item of linked) {
+      const card = cards.find((candidate) => text(candidate.inner, 'proof-label') === item.label);
+      assert.ok(card, `No card for "${item.label}"`);
+      const found = links(card.inner);
+      assert.equal(found.length, 1, 'The card is not one link');
+      assert.equal(found[0].href, localizePath(item.href, lang));
+      assert.ok(found[0].label.startsWith(text(card.inner, 'proof-number')), 'The link is not named by the number first');
+      assert.ok(readBuilt(found[0].href), `No page at ${found[0].href}`);
+    }
   });
 
   test(`${path}: a before and after reads with a word instead of the arrow`, () => {
@@ -160,16 +166,25 @@ for (const lang of LANGS) {
     assert.deepEqual(titles, [t.caseStudiesTitle, copy.leadTitle, copy.recommendationsTitle, t.gamesTitle, t.writingTitle]);
   });
 
-  test(`${path}: the featured case study is the newest one, and the section links to all of them`, () => {
+  // Scenario: la home muestra los 2 casos más nuevos, uno al lado del otro, con poco contenido. His call of 2026-12-15.
+  // That they sit side by side from 48rem and take at most 70% of a phone's screen is PO validation.
+  test(`${path}: the 2 newest case studies come in the list's order, each card a picture, its title as the link, its summary and its context`, () => {
     const cases = section(html, 'home-case-studies');
-    const newest = rowLinks(content(readBuilt(localizePath('/case-studies/', lang))))[0];
-    assert.ok(newest, 'No case studies in the list');
-    const open = links(block(cases, 'case-card')?.inner ?? '');
+    const newest = rowLinks(content(readBuilt(localizePath('/case-studies/', lang)))).slice(0, 2);
+    assert.equal(newest.length, 2, 'Fewer than 2 case studies in the list');
+    const cards = blocks(cases, 'case-card');
     assert.deepEqual(
-      open.map((link) => [link.label, link.href]),
-      [[copy.readCaseStudy, newest.href]]
+      cards.map((card) => links(card.inner).map((link) => [link.label, link.href])),
+      newest.map((row) => [[row.label, row.href]])
     );
-    assert.equal(stripTags(block(cases, 'case-card-title')?.inner ?? ''), newest.label);
+    for (const card of cards) {
+      assert.match(card.tag, /\bis-default\b/, 'Not the default layout');
+      assert.ok(attribute(card.inner.match(/<img\b[^>]*>/)?.[0], 'alt')?.length > 20, 'No picture with alt text');
+      assert.equal(stripTags(block(card.inner, 'case-card-title')?.inner ?? ''), links(card.inner)[0]?.label, 'The title is not the link');
+      assert.ok(text(card.inner, 'case-card-summary'), 'No summary');
+      assert.match(text(card.inner, 'case-card-meta'), /\b20\d\d\b/, 'No context and year');
+      for (const left of ['tag-list', 'case-card-highlights', 'case-card-link']) assert.ok(!block(card.inner, left), `The card still has ${left}`);
+    }
     assert.deepEqual(
       links(block(cases, 'section-head')?.inner ?? '').map((link) => [link.label, link.href]),
       [[copy.allCaseStudies, localizePath('/case-studies/', lang)]]
@@ -252,7 +267,9 @@ for (const lang of LANGS) {
       ['cv-download', 'hero'],
     ]);
     assert.equal(attribute(hero[1].tag, 'data-umami-event-language'), cv.language);
-    assert.deepEqual(links(block(section(html, 'home-case-studies'), 'case-card')?.inner ?? '').map(event), [['case-open', 'home']]);
+    for (const card of blocks(section(html, 'home-case-studies'), 'case-card')) {
+      assert.deepEqual(links(card.inner).map(event), [['case-open', 'home']]);
+    }
     for (const card of blocks(section(html, 'home-games'), 'game-card')) {
       assert.deepEqual(links(card.inner).map(event), [
         ['game-play', 'home'],

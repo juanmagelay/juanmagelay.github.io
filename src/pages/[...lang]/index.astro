@@ -19,7 +19,7 @@ import { home, recommendationsUrl } from '../../data/home.mjs';
 import { LANGS, cvFor, langParam, langFromPath, localizePath, ui } from '../../i18n.mjs';
 
 // The home: /, /es/ and /pt/. Issue #8. Design in Figma, section "Home (#8)".
-// Order: first screen, proof cards, the newest case study, how I lead, recommendations, games and the 3 newest posts.
+// Order: first screen, proof cards, the 2 newest case studies, how I lead, recommendations, games and the 3 newest posts.
 // Each list section links to its full list. Copy lives in src/data/home.mjs; cases, games and posts come from their
 // collections, so the home updates when one is published.
 export function getStaticPaths() {
@@ -43,9 +43,9 @@ const firstImage = (entry: { body?: string; filePath?: string }) => {
   return figure && entry.filePath ? { image: images[importPath(entry.filePath, figure.source)], alt: figure.alt } : undefined;
 };
 
-// The newest case study, featured. With none, the section is not shown.
-const featured = (await getCaseStudies(lang))[0];
-const featuredImage = featured && firstImage(featured.entry);
+// The 2 newest listed case studies, side by side from 48rem, his call of 2026-12-15 (on 2026-12-15 the collections
+// case, then Auronix Portal). With none, the section is not shown.
+const cases = (await getCaseStudies(lang)).slice(0, 2).map((item) => ({ ...item, picture: firstImage(item.entry) }));
 
 const games = await getGames(lang);
 
@@ -99,32 +99,33 @@ const person = {
   <div class="container home">
     <section class="home-proof" aria-label={copy.proofLabel}>
       <ul class="home-proof-list">
-        {copy.proof.map((item) => <ProofCard {...item} arrowWord={copy.arrowWord} />)}
+        {copy.proof.map((item) => <ProofCard {...item} href={item.href && localizePath(item.href, lang)} arrowWord={copy.arrowWord} />)}
       </ul>
     </section>
 
     {
-      featured && (
+      cases.length > 0 && (
         <section class="home-section" aria-labelledby="home-case-studies">
           <SectionHead
             id="home-case-studies"
             title={t.caseStudiesTitle}
             link={{ href: localizePath('/case-studies/', lang), label: copy.allCaseStudies }}
           />
-          <CaseCard
-            id="home-case"
-            title={featured.data.title}
-            summary={featured.data.description}
-            highlights={featured.data.highlights}
-            meta={`${featured.data.context.label} · ${featured.data.year}`}
-            tags={featured.data.tags.map((tag) => t.tags[tag])}
-            tagsLabel={t.tagsLabel}
-            href={localizePath(`/case-studies/${featured.slug}/`, lang)}
-            cta={copy.readCaseStudy}
-            image={featuredImage?.image}
-            imageAlt={featuredImage?.alt}
-            location={location}
-          />
+          <div class="home-cases">
+            {cases.map((item) => (
+              <CaseCard
+                layout="default"
+                id={`home-case-${item.slug}`}
+                title={item.data.title}
+                summary={item.data.description}
+                meta={`${item.data.context.label} · ${item.data.year}`}
+                href={localizePath(`/case-studies/${item.slug}/`, lang)}
+                image={item.picture?.image}
+                imageAlt={item.picture?.alt}
+                location={location}
+              />
+            ))}
+          </div>
         </section>
       )
     }
@@ -239,6 +240,17 @@ const person = {
 
   .home-games {
     gap: var(--space-6);
+  }
+
+  .home-cases {
+    display: grid;
+    gap: var(--space-6);
+  }
+
+  @media (width >= 48rem) {
+    .home-cases {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 
   .home-games > li {

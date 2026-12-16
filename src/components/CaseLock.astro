@@ -1,0 +1,380 @@
+---
+import Button from './Button.astro';
+import Icon from './Icon.astro';
+import { site } from '../site.config.mjs';
+import { t } from '../i18n.mjs';
+
+// The way into a locked case: a button with a padlock under the public summary, and the dialog it opens, which asks
+// for the password. The full text is in a sealed file (src/encrypted/, written by `npm run case:lock`), fetched when
+// the dialog opens and opened here, in the browser (src/lib/case-crypto.mjs): the site never holds it in plain text.
+// With the right password the full case takes the place of the summary and the body, under the same cover, with its
+// own styles, and its scripts run then, once their HTML is on the page. The key, not the password, stays in
+// sessionStorage, so the case opens by itself until the tab closes, in the other languages too: one run of the
+// command gives every language the same salt.
+// A modal <dialog>: Escape, Close and a press on the scrim close it, and focus goes back to the button. Once the case
+// opens, focus goes to its first heading. Without JavaScript there is no button: a note says how to ask for the case.
+interface Props {
+  slug: string;
+  /** The case's title, for the subject of the email that asks for the password. */
+  title: string;
+  /** The address of the sealed file. Missing only in a test build without it: the dialog then says it didn't load. */
+  src?: string;
+}
+
+const { slug, title, src } = Astro.props;
+const { caseLock: copy, closeImage: close } = t(Astro.url.pathname);
+const mail = `mailto:${site.email}?subject=${encodeURIComponent(`${copy.mailSubject}: ${title}`)}`;
+---
+
+<div class="case-lock" data-case-lock data-slug={slug} data-src={src}>
+  <Button class="case-lock-open" aria-haspopup="dialog" data-case-lock-open>
+    <Icon name="lock" />
+    {copy.open}
+  </Button>
+  <noscript>
+    <p class="case-lock-note">{copy.noScriptBefore}<a href={mail}>{copy.noScriptLink}</a>.</p>
+  </noscript>
+
+  <dialog class="case-lock-dialog" aria-labelledby="case-lock-title" aria-describedby="case-lock-ask" data-case-lock-dialog>
+    <form class="case-lock-form" data-case-lock-form data-wrong={copy.wrong} data-failed={copy.failed}>
+      <div class="case-lock-header">
+        <h2 class="case-lock-title" id="case-lock-title">{copy.title}</h2>
+        <button type="button" class="case-lock-close" data-case-lock-close>
+          <Icon name="close" />
+          <span class="visually-hidden">{close}</span>
+        </button>
+      </div>
+      <p class="case-lock-ask" id="case-lock-ask">{copy.askBefore}<a href={mail}>{copy.askLink}</a>{copy.askAfter}</p>
+      <div class="case-lock-field">
+        <label for="case-lock-password">{copy.password}</label>
+        <div class="case-lock-row">
+          <input
+            class="case-lock-input"
+            id="case-lock-password"
+            type="password"
+            required
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            aria-describedby="case-lock-error"
+            data-case-lock-password
+          />
+          <Button variant="quiet" aria-controls="case-lock-password" data-case-lock-show>
+            <span data-case-lock-show-label data-show={copy.show} data-hide={copy.hide}>{copy.show}</span>
+            <span class="visually-hidden">&nbsp;{copy.password.toLowerCase()}</span>
+          </Button>
+        </div>
+        <p class="case-lock-error" id="case-lock-error" role="alert" data-case-lock-error></p>
+      </div>
+      <Button type="submit" class="case-lock-submit" data-case-lock-submit data-label={copy.submit} data-opening={copy.opening}>{copy.submit}</Button>
+    </form>
+  </dialog>
+</div>
+
+<script>
+  import { deriveKey, fromBase64, open, toBase64 } from '../lib/case-crypto.mjs';
+
+  type Sealed = Parameters<typeof open>[0];
+  interface Parts {
+    summary: string;
+    body: string;
+    styles: string[];
+    scripts: string[];
+    images: Record<string, { type: string; data: string }>;
+  }
+
+  const lock = document.querySelector<HTMLElement>('[data-case-lock]');
+  const find = <T extends HTMLElement>(name: string) => lock?.querySelector<T>(`[data-case-lock-${name}]`) as T;
+
+  if (lock) {
+    const opener = find<HTMLButtonElement>('open');
+    const dialog = find<HTMLDialogElement>('dialog');
+    const form = find<HTMLFormElement>('form');
+    const input = find<HTMLInputElement>('password');
+    const reveal = find<HTMLButtonElement>('show');
+    const revealLabel = find('show-label');
+    const error = find('error');
+    const submit = find<HTMLButtonElement>('submit');
+    const storageKey = `case-key:${lock.dataset.slug}`;
+
+    // The sealed file, asked for once; a failed request is asked for again.
+    let request: Promise<Sealed> | undefined;
+    const sealedCase = () => {
+      request ??= fetch(lock.dataset.src ?? '').then((response) => {
+        if (!response.ok || !lock.dataset.src) throw new Error('The sealed case did not load');
+        return response.json();
+      });
+      request.catch(() => (request = undefined));
+      return request;
+    };
+
+    // The key of this tab, with the salt it came from: after the case is sealed again, an old key is not tried.
+    const remember = (key: Uint8Array, salt: string) => {
+      try {
+        sessionStorage.setItem(storageKey, JSON.stringify({ key: toBase64(key), salt }));
+      } catch {
+        // Without storage, the page asks for the password each time.
+      }
+    };
+    const remembered = (): { key: string; salt: string } | undefined => {
+      try {
+        return JSON.parse(sessionStorage.getItem(storageKey) ?? 'null') ?? undefined;
+      } catch {
+        return undefined;
+      }
+    };
+
+    // The full case takes the place of the public summary and body. The cover is already on the page, so it moves to
+    // its place in the full one. A script that comes as HTML doesn't run, so each one is added by hand, at the end.
+    const show = (parts: Parts) => {
+      const images = Object.entries(parts.images).map(([path, { type, data }]) => [path, URL.createObjectURL(new Blob([fromBase64(data)], { type }))]);
+      const withImages = (text: string) => images.reduce((result, [path, url]) => result.replaceAll(path, url), text);
+      const nodes = (html: string) => {
+        const template = document.createElement('template');
+        template.innerHTML = withImages(html);
+        return template.content;
+      };
+      for (const css of parts.styles) {
+        const style = document.createElement('style');
+        style.textContent = withImages(css);
+        document.head.append(style);
+      }
+      const body = document.querySelector('.article-body > .prose');
+      const cover = body?.querySelector('figure');
+      document.querySelector('.case-summary-section')?.replaceWith(nodes(parts.summary));
+      body?.replaceChildren(nodes(parts.body));
+      if (cover) body?.querySelector('[data-case-cover]')?.replaceWith(cover);
+      lock.remove();
+      for (const code of parts.scripts) {
+        const script = document.createElement('script');
+        script.type = 'module';
+        script.textContent = code;
+        document.body.append(script);
+      }
+    };
+
+    const say = (message: string) => {
+      error.textContent = message;
+      if (message) input.setAttribute('aria-invalid', 'true');
+      else input.removeAttribute('aria-invalid');
+    };
+    const setRevealed = (on: boolean) => {
+      input.type = on ? 'text' : 'password';
+      revealLabel.textContent = (on ? revealLabel.dataset.hide : revealLabel.dataset.show) ?? '';
+    };
+    let busy = false;
+    const setBusy = (on: boolean) => {
+      busy = on;
+      submit.setAttribute('aria-disabled', String(on));
+      submit.textContent = (on ? submit.dataset.opening : submit.dataset.label) ?? '';
+    };
+
+    opener.addEventListener('click', () => {
+      dialog.showModal();
+      input.focus();
+      sealedCase().catch(() => {});
+    });
+    reveal.addEventListener('click', () => setRevealed(input.type === 'password'));
+    input.addEventListener('input', () => say(''));
+    // A press on the scrim lands on the dialog itself: the form fills it edge to edge. Esc closes it natively.
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog || (event.target as Element).closest('[data-case-lock-close]')) dialog.close();
+    });
+    dialog.addEventListener('close', () => {
+      form.reset();
+      setRevealed(false);
+      say('');
+      opener.focus({ preventScroll: true });
+    });
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (busy) return;
+      say('');
+      setBusy(true);
+      try {
+        const sealed = await sealedCase();
+        const key = await deriveKey(input.value, fromBase64(sealed.salt), sealed.iterations);
+        const parts = JSON.parse(await open(sealed, key)) as Parts;
+        remember(key, sealed.salt);
+        // Closed while it was opening: the case waits for the next visit to the page.
+        if (!dialog.open) return;
+        dialog.close();
+        show(parts);
+        const heading = document.getElementById('case-summary-title');
+        if (heading) heading.tabIndex = -1;
+        heading?.focus();
+      } catch (problem) {
+        // The one error of a wrong password; any other is the file or the network.
+        say((problem instanceof DOMException && problem.name === 'OperationError' ? form.dataset.wrong : form.dataset.failed) ?? '');
+        input.focus();
+      } finally {
+        setBusy(false);
+      }
+    });
+
+    // Opened before in this tab: it opens by itself, and focus stays where it is.
+    const known = remembered();
+    if (known) {
+      sealedCase()
+        .then(async (sealed) => {
+          if (sealed.salt === known.salt) show(JSON.parse(await open(sealed, fromBase64(known.key))));
+        })
+        .catch(() => {});
+    }
+  }
+</script>
+
+<style>
+  /* Under the cover, which leaves the space, and centered with it on every screen: Juanma's call of 2026-12-16. */
+  .case-lock :global(.case-lock-open) {
+    display: flex;
+    width: fit-content;
+    margin-inline: auto;
+    gap: var(--space-2);
+    padding-inline: var(--space-4) var(--space-5);
+  }
+
+  .case-lock-note {
+    max-width: var(--layout-prose);
+    margin-inline: auto;
+  }
+
+  /* Without JavaScript the button could not open anything: the note takes its place. */
+  @media (scripting: none) {
+    .case-lock :global(.case-lock-open) {
+      display: none;
+    }
+  }
+
+  /* Near the top on a phone, so the keyboard doesn't cover it; centered from 40rem. */
+  .case-lock-dialog {
+    width: calc(100% - 2 * var(--layout-gutter));
+    max-width: 28rem;
+    margin: var(--space-16) auto auto;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+  .case-lock-dialog::backdrop {
+    background: var(--color-scrim);
+  }
+
+  :global(html:has(.case-lock-dialog[open])) {
+    overflow: hidden;
+  }
+
+  .case-lock-form {
+    display: grid;
+    gap: var(--space-5);
+    padding: var(--space-5);
+  }
+
+  .case-lock-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .case-lock-title {
+    font-size: var(--type-size-card);
+    line-height: var(--type-leading-heading);
+    letter-spacing: var(--tracking-card);
+  }
+
+  /* 44px, pulled to the corner so its icon lines up with the form's edge. */
+  .case-lock-close {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: -0.625rem -0.625rem -0.625rem 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--color-ink);
+    cursor: pointer;
+  }
+
+  .case-lock-close:hover {
+    color: var(--color-accent);
+  }
+
+  .case-lock-ask {
+    margin-top: calc(-1 * var(--space-2));
+    color: var(--color-text-secondary);
+    font-size: var(--type-size-sm);
+  }
+
+  .case-lock-ask a {
+    color: var(--color-ink);
+  }
+
+  .case-lock-ask a:hover {
+    color: var(--color-accent);
+  }
+
+  .case-lock-field {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .case-lock-field label {
+    font-size: var(--type-size-sm);
+    font-weight: 600;
+  }
+
+  .case-lock-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2);
+  }
+
+  /* The border in the secondary text color reaches 3:1, as a field needs. 16px, so iOS doesn't zoom in. */
+  .case-lock-input {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--color-text-secondary);
+    border-radius: var(--radius-control);
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-text);
+    font-size: var(--type-size-base);
+  }
+
+  .case-lock-input[aria-invalid='true'] {
+    border-color: var(--color-ink);
+    border-width: 2px;
+  }
+
+  .case-lock-error {
+    font-size: var(--type-size-sm);
+    font-weight: 600;
+  }
+
+  .case-lock-error:empty {
+    display: none;
+  }
+
+  .case-lock :global([aria-disabled='true']) {
+    cursor: progress;
+  }
+
+  @media (width >= 40rem) {
+    .case-lock-dialog {
+      margin: auto;
+    }
+
+    .case-lock-form {
+      padding: var(--space-6);
+    }
+  }
+</style>

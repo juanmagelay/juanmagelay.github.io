@@ -1,7 +1,8 @@
 // The home's copy in each language: /, /es/ and /pt/. Issue #8.
 // The design is in Figma, section "Home (#8)". Interface labels shared with other pages live in src/i18n.mjs.
 // Numbers, dates and facts come from Juanma and differ from the CV PDFs on purpose: ask him before changing one.
-// Client results never name the client.
+// No client is named anywhere on the site, proof cards included: "Mexican bank" or similar. Only the CV PDFs name them,
+// so whoever has the CV knows. Decided by Juanma on 2026-12-15 (on 2026-12-14 proof cards still named them).
 import { site } from '../site.config.mjs';
 
 // The recommendations, from LinkedIn. Spanish has the original words; English and Portuguese are our own
@@ -23,17 +24,19 @@ export const home = {
     intro:
       "I'm **Juan Manuel Gelay**, Product Design Manager at **Auronix**. I lead 6 product and conversational UX designers who work for enterprise brands in Mexico, and I moved the whole team to **AI-first work**, from design to building AI agents. I've led design teams **since 2021**.",
     seeMyWork: 'See my work',
-    // The proof cards. In "2 → 7", the part before the arrow goes in the secondary color, and screen readers hear
-    // `arrowWord` instead of the arrow.
+    // The proof cards. In "2 → 6", the part before the arrow goes in the secondary color, and screen readers hear
+    // `arrowWord` instead of the arrow. A card with `href` is a link as a whole; the path is localized on the page.
+    // The collections card: June 1 to 19, 2026, from the case study.
     proofLabel: 'Results',
     arrowWord: 'to',
     proof: [
-      { number: '2 → 7', label: 'people in the design team I built', context: 'Auronix · 2023 to 2026' },
+      { number: '2 → 6', label: 'designers in the team I built, where I promoted 3', context: 'Auronix · 2023 to 2026' },
       {
-        number: '79%',
+        number: '100% → 24%',
         label:
-          'of 125K monthly collection conversations resolved by AI: the work of about 28 agents. Complex cases are handed off to them.',
-        context: 'Mexican bank · H1 2026',
+          'of collection conversations handed to a human agent, before and after the AI journey I designed. 10% ended in a payment commitment, above the 8% target.',
+        context: 'Mexican bank · Aug 2025 to Jun 2026',
+        href: '/case-studies/ai-collections/',
       },
       {
         number: '28% → 100%',
@@ -100,12 +103,13 @@ export const home = {
     proofLabel: 'Resultados',
     arrowWord: 'a',
     proof: [
-      { number: '2 → 7', label: 'personas en el equipo de diseño que armé', context: 'Auronix · 2023 a 2026' },
+      { number: '2 → 6', label: 'diseñadores en el equipo que armé, donde promoví a 3', context: 'Auronix · 2023 a 2026' },
       {
-        number: '79%',
+        number: '100% → 24%',
         label:
-          'de 125 mil conversaciones de cobranza por mes resueltas por IA: el trabajo de unos 28 agentes. Los casos complejos se derivan a ellos.',
-        context: 'Banco mexicano · 1.er semestre de 2026',
+          'de las conversaciones de cobranza que llegaban a un ejecutivo, antes y después del flujo con IA que diseñé. El 10% cerró con un compromiso de pago, por encima del objetivo de 8%.',
+        context: 'Banco mexicano · ago. 2025 a jun. 2026',
+        href: '/case-studies/ai-collections/',
       },
       {
         number: '28% → 100%',
@@ -173,12 +177,13 @@ export const home = {
     proofLabel: 'Resultados',
     arrowWord: 'para',
     proof: [
-      { number: '2 → 7', label: 'pessoas na equipe de design que montei', context: 'Auronix · 2023 a 2026' },
+      { number: '2 → 6', label: 'designers na equipe que montei, onde promovi 3', context: 'Auronix · 2023 a 2026' },
       {
-        number: '79%',
+        number: '100% → 24%',
         label:
-          'de 125 mil conversas de cobrança por mês resolvidas por IA: o trabalho de cerca de 28 agentes. Os casos complexos são transferidos para eles.',
-        context: 'Banco mexicano · 1º semestre de 2026',
+          'das conversas de cobrança que chegavam a um atendente, antes e depois do fluxo com IA que desenhei. 10% terminaram em um compromisso de pagamento, acima da meta de 8%.',
+        context: 'Banco mexicano · ago. 2025 a jun. 2026',
+        href: '/case-studies/ai-collections/',
       },
       {
         number: '28% → 100%',

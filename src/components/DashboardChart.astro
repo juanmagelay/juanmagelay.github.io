@@ -1,0 +1,665 @@
+---
+// One chart of the sketch of the bank's dashboard (PortalDashboard.astro), drawn as Metabase draws it, in HTML and CSS
+// with no library: bars across with their values (`bars`), stacked columns over months, weekdays or hours (`columns`),
+// a line against its goal (`line`) and a flow from all the conversations to their outcomes (`sankey`). The series wear
+// the site's colors, the same for each result in every chart (his call of 2026-12-15): the accent for what the story is
+// about, then the accent's second step (--color-chart-soft), the secondary text color and a muted gray
+// (--color-chart-muted). Bars of one series light up the one the story is about, as HorizontalBars.astro does. Text
+// never wears a series' color.
+// Each chart says its values in text: the bars and the flow next to their marks, the columns and the line in a list for
+// screen readers, under marks they skip. Every chart with two series or more has its legend; segments stand apart with
+// a gap, and pointing at a column or a month, or tapping it, names its values in the dashboard's tooltip. Only the
+// tallest column carries its total, and the line its last value and its goal, so labels never collide.
+import { languages, type Lang } from '../i18n.mjs';
+import { dashboardFormat, type Format } from '../lib/dashboard-format.mjs';
+
+type Color = 'accent' | 'soft' | 'neutral' | 'muted';
+
+interface Bars {
+  kind: 'bars';
+  title: string;
+  axis?: string;
+  /** The bar the story is about, in the accent; the rest go in the secondary text color. */
+  highlight?: number;
+  format: Format;
+  items: { label: string; value: number }[];
+}
+
+interface Columns {
+  kind: 'columns';
+  title: string;
+  /** Under the hours, such as "Hour". */
+  axis?: string;
+  format: Format;
+  months?: boolean;
+  weekdays?: boolean;
+  hours?: boolean;
+  /** From the bottom of each column up. */
+  series: { name: string; color: Color; values: number[] }[];
+}
+
+interface Line {
+  kind: 'line';
+  title: string;
+  /** The line's name, in the legend. */
+  series: string;
+  goalLabel: string;
+  goal: number;
+  /** A percentage for each month, in the accent. */
+  values: number[];
+}
+
+interface Sankey {
+  kind: 'sankey';
+  title: string;
+  /** Where every conversation starts, such as "All conversations". */
+  source: string;
+  outcomes: { label: string; value: number; color: Color }[];
+}
+
+interface Props {
+  chart: Bars | Columns | Line | Sankey;
+  lang: Lang;
+}
+
+const { chart, lang } = Astro.props;
+const f = dashboardFormat(languages[lang].locale);
+const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
+
+// Bars: each as long as its share of the longest, leaving room after it for its value, in characters of the data font.
+const bars =
+  chart.kind === 'bars'
+    ? (() => {
+        const max = Math.max(...chart.items.map((item) => item.value));
+        const room = Math.max(...chart.items.map((item) => f.value(item.value, chart.format).length)) + 1;
+        return chart.items.map((item, index) => ({
+          ...item,
+          color: index === chart.highlight ? 'accent' : 'neutral',
+          text: f.value(item.value, chart.format),
+          width: `calc((100% - ${room}ch) * ${(item.value / max).toFixed(4)})`,
+        }));
+      })()
+    : [];
+
+// Columns: each as tall as its share of the tallest total, its series from the bottom up.
+const columns =
+  chart.kind === 'columns'
+    ? (() => {
+        const count = chart.series[0].values.length;
+        const totals = Array.from({ length: count }, (_, index) => sum(chart.series.map((series) => series.values[index])));
+        const max = Math.max(...totals);
+        const names = chart.months
+          ? { short: f.months.short, long: f.months.long }
+          : chart.weekdays
+            ? { short: f.weekdays.short, long: f.weekdays.long }
+            : {
+                short: totals.map((_, hour) => (hour % 3 === 0 ? String(hour) : '')),
+                long: totals.map((_, hour) => `${chart.axis ?? ''} ${hour}`.trim()),
+              };
+        return totals.map((total, index) => ({
+          short: names.short[index],
+          long: names.long[index],
+          height: (total / max).toFixed(4),
+          total: total === max ? f.short(total, chart.format) : '',
+          segments: chart.series.map((series) => ({ color: series.color, value: series.values[index] })),
+          tip: [names.long[index], ...chart.series.map((series) => `${series.name}: ${f.value(series.values[index], chart.format)}`)].join('\n'),
+          text: `${names.long[index]}: ${chart.series.map((series) => `${series.name} ${f.value(series.values[index], chart.format)}`).join(', ')}`,
+        }));
+      })()
+    : [];
+
+// The line, on a scale from 0 to a round top over its values and its goal, with three gridlines.
+const line =
+  chart.kind === 'line'
+    ? (() => {
+        const top = Math.ceil(Math.max(...chart.values, chart.goal) / 6) * 6;
+        const y = (value: number) => (value / top) * 100;
+        const x = (index: number) => ((index + 0.5) / chart.values.length) * 100;
+        return {
+          top,
+          ticks: [0, top / 2, top].map((tick) => ({ text: `${tick}%`, bottom: y(tick) })),
+          goal: { bottom: y(chart.goal), text: `${chart.goalLabel} ${f.value(chart.goal, 'percent')}` },
+          points: chart.values.map((value, index) => ({
+            left: x(index),
+            bottom: y(value),
+            month: f.months.short[index],
+            tip: `${f.months.long[index]}\n${chart.series}: ${f.value(value, 'percent')}\n${chart.goalLabel}: ${f.value(chart.goal, 'percent')}`,
+            text: `${f.months.long[index]}: ${f.value(value, 'percent')}`,
+          })),
+          polyline: chart.values.map((value, index) => `${(x(index) * 1.2).toFixed(2)},${(100 - y(value)).toFixed(2)}`).join(' '),
+          last: f.value(chart.values[chart.values.length - 1], 'percent'),
+        };
+      })()
+    : undefined;
+
+// The flow: all the conversations on the left, each outcome on the right, as tall as its share, with a gap between
+// outcomes; each band keeps its width from one side to the other.
+const sankey =
+  chart.kind === 'sankey'
+    ? (() => {
+        const total = sum(chart.outcomes.map((outcome) => outcome.value));
+        const gap = 6;
+        const span = 100 - gap * (chart.outcomes.length - 1);
+        // The source's node is as tall as the outcomes' bands together, in the middle.
+        let left = (100 - span) / 2;
+        let right = 0;
+        const bands = chart.outcomes.map((outcome) => {
+          const height = (outcome.value / total) * span;
+          const [l0, l1, r0, r1] = [left, left + height, right, right + height].map((value) => +value.toFixed(2));
+          left += height;
+          right += height + gap;
+          return {
+            ...outcome,
+            text: f.value(outcome.value, 'count'),
+            r0,
+            r1,
+            d: `M3 ${l0} C50 ${l0} 50 ${r0} 97 ${r0} L97 ${r1} C50 ${r1} 50 ${l1} 3 ${l1} Z`,
+            center: (r0 + r1) / 2,
+          };
+        });
+        return { total: f.value(total, 'count'), node: { y: (100 - span) / 2, height: span }, bands };
+      })()
+    : undefined;
+
+const legend =
+  chart.kind === 'columns'
+    ? chart.series.map((series) => ({ name: series.name, color: series.color }))
+    : chart.kind === 'line'
+      ? [
+          { name: chart.series, color: 'accent', line: true },
+          { name: chart.goalLabel, goal: true },
+        ]
+      : [];
+---
+
+<div class:list={['dash-chart', `is-${chart.kind}`]}>
+  <p class="dash-chart-title">{chart.title}</p>
+
+  {
+    legend.length > 0 && (
+      <ul class="dash-legend" aria-hidden="true">
+        {legend.map((item) => (
+          <li>
+            <span class:list={['dash-key', item.color && `is-${item.color}`, 'line' in item && 'is-line', 'goal' in item && 'is-goal']} />
+            {item.name}
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
+  {
+    chart.kind === 'bars' && (
+      <ul class="dash-bars">
+        {bars.map((bar) => (
+          <li>
+            <span class="dash-bar-label">{bar.label}</span>
+            <span class="dash-bar-track">
+              <span class:list={['dash-bar', `is-${bar.color}`]} style={`width: ${bar.width}`} aria-hidden="true" />
+              <span class="dash-bar-value">{bar.text}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
+  {
+    chart.kind === 'columns' && (
+      <Fragment>
+        <div class:list={['dash-columns', chart.hours && 'is-dense']} style={`--dash-count: ${columns.length}`} aria-hidden="true">
+          {columns.map((column) => (
+            <span class="dash-column" data-tip={column.tip}>
+              {column.total && <span class="dash-column-total">{column.total}</span>}
+              <span class="dash-stack" style={`--dash-height: ${column.height}`} data-tip-anchor>
+                {column.segments.map((segment) => (
+                  <span class:list={['dash-segment', `is-${segment.color}`]} style={`flex-grow: ${segment.value}`} />
+                ))}
+              </span>
+            </span>
+          ))}
+        </div>
+        <div class="dash-axis" style={`--dash-count: ${columns.length}`} aria-hidden="true">
+          {columns.map((column) => <span>{column.short}</span>)}
+        </div>
+        {chart.axis && <p class="dash-axis-title" aria-hidden="true">{chart.axis}</p>}
+        <ul class="visually-hidden">
+          {columns.map((column) => <li>{column.text}</li>)}
+        </ul>
+      </Fragment>
+    )
+  }
+
+  {
+    line && (
+      <Fragment>
+        <div class="dash-line" aria-hidden="true">
+          {line.ticks.map((tick) => (
+            <span class="dash-grid" style={`bottom: ${tick.bottom}%`}>
+              <span class="dash-grid-label">{tick.text}</span>
+            </span>
+          ))}
+          <span class="dash-goal" style={`bottom: ${line.goal.bottom}%`}>
+            <span class="dash-goal-label">{line.goal.text}</span>
+          </span>
+          <svg class="dash-line-path" viewBox="0 0 120 100" preserveAspectRatio="none" aria-hidden="true">
+            <polyline points={line.polyline} />
+          </svg>
+          {line.points.map((point, index) => (
+            <span class="dash-point-slot" style={`left: ${point.left}%`} data-tip={point.tip}>
+              <span class="dash-point is-accent" style={`bottom: ${point.bottom}%`} data-tip-anchor>
+                {index === line.points.length - 1 && <span class="dash-point-label">{line.last}</span>}
+              </span>
+            </span>
+          ))}
+        </div>
+        <div class="dash-axis is-line" style={`--dash-count: ${line.points.length}`} aria-hidden="true">
+          {line.points.map((point) => <span>{point.month}</span>)}
+        </div>
+        <ul class="visually-hidden">
+          {line.points.map((point) => <li>{point.text}</li>)}
+        </ul>
+      </Fragment>
+    )
+  }
+
+  {
+    sankey && chart.kind === 'sankey' && (
+      <div class="dash-sankey">
+        <p class="dash-sankey-source">
+          {chart.source} <b>{sankey.total}</b>
+        </p>
+        <svg class="dash-sankey-flows" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <rect class="dash-node" x="0" y={sankey.node.y} width="3" height={sankey.node.height} />
+          {sankey.bands.map((band) => (
+            <Fragment>
+              <path class:list={['dash-band', `is-${band.color}`]} d={band.d} />
+              <rect class:list={['dash-node', `is-${band.color}`]} x="97" y={band.r0} width="3" height={band.r1 - band.r0} />
+            </Fragment>
+          ))}
+        </svg>
+        <ul class="dash-sankey-outcomes">
+          {sankey.bands.map((band) => (
+            <li style={`top: ${band.center}%`}>
+              <span>{band.label}</span> <b>{band.text}</b>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+</div>
+
+<style>
+  .dash-chart {
+    container-type: inline-size;
+    min-width: 0;
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+  }
+
+  .dash-chart-title {
+    margin: 0 0 var(--space-3);
+    font-size: var(--type-size-sm);
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .dash-chart ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .dash-chart li {
+    margin: 0;
+  }
+
+  /* The legend: a key in each series' color and its name in the text's. */
+  .dash-chart .dash-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    margin-bottom: var(--space-4);
+    color: var(--color-text-secondary);
+    font-size: var(--type-size-tag);
+    line-height: 1.3;
+  }
+
+  .dash-legend li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .dash-key {
+    flex: none;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 3px;
+  }
+
+  .dash-key.is-line {
+    height: 2px;
+    border-radius: 0;
+  }
+
+  .dash-key.is-goal {
+    height: 0;
+    border-top: 2px dashed var(--color-text-secondary);
+    border-radius: 0;
+  }
+
+  /* The series. */
+  .is-accent {
+    background: var(--color-accent);
+  }
+
+  .is-soft {
+    background: var(--color-chart-soft);
+  }
+
+  .is-neutral {
+    background: var(--color-text-secondary);
+  }
+
+  .is-muted {
+    background: var(--color-chart-muted);
+  }
+
+  /* Bars across: the label over its bar, the value right after it, as the site's horizontal bars. */
+  .dash-chart .dash-bars {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .dash-bar-label {
+    display: block;
+    margin-bottom: var(--space-1);
+    font-size: var(--type-size-tag);
+    line-height: 1.3;
+  }
+
+  .dash-bar-track {
+    display: flex;
+    align-items: center;
+    gap: 0.5ch;
+    font-family: var(--font-data);
+    font-size: var(--type-size-tag);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dash-bar {
+    flex: none;
+    height: 0.75rem;
+    border-radius: 0 4px 4px 0;
+  }
+
+  .dash-bar-value {
+    white-space: nowrap;
+  }
+
+  /* Stacked columns on a baseline, each segment apart from the next by the paper; the top end rounded. */
+  .dash-columns,
+  .dash-axis {
+    display: grid;
+    grid-template-columns: repeat(var(--dash-count), minmax(0, 1fr));
+    column-gap: var(--space-1);
+  }
+
+  .dash-columns.is-dense,
+  .dash-columns.is-dense + .dash-axis {
+    column-gap: 2px;
+  }
+
+  .dash-columns {
+    height: 9rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .dash-column {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-width: 0;
+    cursor: default;
+  }
+
+  .dash-stack {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 2px;
+    height: calc((100% - 1.25rem) * var(--dash-height));
+    overflow: hidden;
+    border-radius: 4px 4px 0 0;
+  }
+
+  .dash-segment {
+    flex-basis: 0;
+    min-height: 1px;
+  }
+
+  /* The total just over its column, centered on it even when wider. */
+  .dash-column-total {
+    align-self: center;
+    margin-bottom: var(--space-1);
+    font-family: var(--font-data);
+    font-size: var(--type-size-tab);
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .dash-axis {
+    margin-top: var(--space-1);
+    color: var(--color-text-secondary);
+    font-family: var(--font-data);
+    font-size: var(--type-size-tab);
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  .dash-axis > span {
+    overflow: visible;
+    white-space: nowrap;
+  }
+
+  .dash-axis-title {
+    margin: var(--space-1) 0 0;
+    color: var(--color-text-secondary);
+    font-family: var(--font-data);
+    font-size: var(--type-size-tab);
+    text-align: center;
+  }
+
+  /* The line: gridlines in the border's color with their values on the left, the goal dashed, the points ringed in the
+     paper. */
+  .dash-line {
+    position: relative;
+    height: 9rem;
+    margin: var(--space-3) 0 0 2.25rem;
+  }
+
+  .dash-grid,
+  .dash-goal {
+    position: absolute;
+    right: 0;
+    left: 0;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .dash-goal {
+    border-top: 2px dashed var(--color-text-secondary);
+  }
+
+  .dash-grid-label {
+    position: absolute;
+    right: calc(100% + var(--space-2));
+    transform: translateY(-50%);
+    color: var(--color-text-secondary);
+    font-family: var(--font-data);
+    font-size: var(--type-size-tab);
+    line-height: 1;
+  }
+
+  /* Under the goal, at the end: the line climbs past it there, so the label never sits on a point. */
+  .dash-goal-label {
+    position: absolute;
+    top: 2px;
+    right: 0;
+    color: var(--color-text-secondary);
+    font-family: var(--font-data);
+    font-size: var(--type-size-tab);
+    line-height: 1.2;
+  }
+
+  .dash-line-path {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .dash-line-path polyline {
+    fill: none;
+    stroke: var(--color-accent);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  /* Each month's slot, the whole height, so pointing anywhere over a month names it. */
+  .dash-point-slot {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: calc(100% / 6);
+    transform: translateX(-50%);
+    cursor: default;
+  }
+
+  .dash-point {
+    position: absolute;
+    left: 50%;
+    width: 0.625rem;
+    height: 0.625rem;
+    border: 2px solid var(--color-paper);
+    border-radius: 50%;
+    transform: translate(-50%, 50%);
+  }
+
+  .dash-point-label {
+    position: absolute;
+    bottom: calc(100% + var(--space-1));
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: var(--font-data);
+    font-size: var(--type-size-tab);
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .dash-axis.is-line {
+    margin-left: 2.25rem;
+  }
+
+  /* The flow: all the conversations on the left, the outcomes on the right; under 26rem the source goes on top. */
+  .dash-sankey {
+    display: grid;
+    grid-template-areas:
+      'source source'
+      'flows outcomes';
+    grid-template-columns: minmax(3rem, 1fr) minmax(0, auto);
+    gap: var(--space-2) var(--space-3);
+  }
+
+  .dash-sankey-source {
+    grid-area: source;
+    align-self: center;
+    margin: 0;
+    font-size: var(--type-size-tag);
+    line-height: 1.3;
+  }
+
+  .dash-sankey-source b,
+  .dash-sankey-outcomes b {
+    display: block;
+    font-family: var(--font-data);
+    font-size: var(--type-size-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dash-sankey-flows {
+    grid-area: flows;
+    width: 100%;
+    height: 12rem;
+  }
+
+  .dash-node {
+    fill: var(--color-text-secondary);
+  }
+
+  .dash-band {
+    opacity: 0.45;
+  }
+
+  .dash-sankey-flows .is-accent {
+    fill: var(--color-accent);
+  }
+
+  .dash-sankey-flows .is-soft {
+    fill: var(--color-chart-soft);
+  }
+
+  .dash-sankey-flows .is-neutral {
+    fill: var(--color-text-secondary);
+  }
+
+  .dash-chart .dash-sankey-outcomes {
+    position: relative;
+    grid-area: outcomes;
+    width: max-content;
+    max-width: 9rem;
+  }
+
+  .dash-sankey-outcomes li {
+    position: absolute;
+    left: 0;
+    width: max-content;
+    max-width: 100%;
+    transform: translateY(-50%);
+    font-size: var(--type-size-tag);
+    line-height: 1.25;
+  }
+
+  /* Keeps the outcomes' column as wide as its longest label; on a phone a long one wraps. */
+  .dash-sankey-outcomes::before {
+    content: '';
+    display: block;
+    width: 8rem;
+  }
+
+  @container (min-width: 26rem) {
+    .dash-sankey {
+      grid-template-areas: 'source flows outcomes';
+      grid-template-columns: minmax(0, 7rem) minmax(4rem, 1fr) minmax(0, auto);
+    }
+
+    .dash-sankey-outcomes::before {
+      width: 9rem;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .dash-segment,
+    .dash-bar,
+    .dash-key {
+      background: CanvasText;
+    }
+
+    .dash-line-path polyline {
+      stroke: CanvasText;
+    }
+  }
+</style>

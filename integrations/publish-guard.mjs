@@ -1,9 +1,11 @@
-// Fails `astro build` while placeholders remain, so they never reach the live site.
+// Fails `astro build` while placeholders remain, so they never reach the live site, and while a CV or the sealed text
+// of a locked case is missing.
 // Placeholders are marked with TODO(juanma) or todo-juanma.
 // For a local test build with placeholders: SKIP_PUBLISH_GUARD=1 npm run build
 import { readdir, readFile, access } from 'node:fs/promises';
 import { join, extname, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { LANGS } from '../src/i18n.mjs';
 
 const MARKER = /todo[-(]juanma/i;
 const TEXT_EXTENSIONS = new Set(['.astro', '.mdx', '.md', '.ts', '.mjs', '.js', '.css', '.json', '.svg', '.txt', '.html']);
@@ -57,6 +59,17 @@ export default function publishGuard() {
             await access(join(root, 'public', cvPath));
           } catch {
             problems.push(`CV not found at public${cvPath}`);
+          }
+        }
+
+        // A case with `locked: true` opens its full text from one sealed file per language (npm run case:lock).
+        const casesDir = join(root, 'src/content/case-studies');
+        for (const file of (await readdir(casesDir).catch(() => [])).filter((name) => name.endsWith('.mdx'))) {
+          const frontmatter = (await readFile(join(casesDir, file), 'utf8')).split(/^---\s*$/m)[1] ?? '';
+          if (!/^locked:\s*true\s*$/m.test(frontmatter)) continue;
+          for (const lang of LANGS) {
+            const sealed = `src/encrypted/${file.replace(/\.mdx$/, '')}.${lang}.json`;
+            await access(join(root, sealed)).catch(() => problems.push(`Sealed case not found at ${sealed}: run npm run case:lock`));
           }
         }
 

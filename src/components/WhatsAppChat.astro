@@ -1,0 +1,1172 @@
+---
+// A WhatsApp conversation to try, as a customer gets it: a phone with the bot's messages, its buttons and its
+// WhatsApp Flows, in WhatsApp's layout and the site's colors. Made for the collections case study; its script
+// is not in this repo (CaseLock.astro). Nothing is sent anywhere and no AI runs: every reply is scripted.
+// Without JavaScript the phone shows the whole script, step after step, with each Flow open in its place and every
+// control disabled. With it, the conversation starts at the first step: a button sends its text as the customer and
+// the bot answers its step, one message at a time while the header says it is typing (notices and suggestions come
+// at once: nobody types them); a Flow button opens its Flow
+// as a sheet over the chat (a dialog: Escape and its close button shut it, focus returns to the button), and sending
+// the Flow answers its step. When a step ends with buttons, focus moves to the first one, if it was in the phone.
+// The log is a live region, so screen readers hear each message; the header, the clock and the composer are
+// decoration and they skip it. Medium's import does not keep it.
+import Icon from './Icon.astro';
+import Button from './Button.astro';
+import { inlineRuns } from '../lib/inline-markup.mjs';
+
+interface Reply {
+  label: string;
+  /** The step it leads to. */
+  to: string;
+}
+
+interface Message {
+  /** WhatsApp's own formatting: **bold**, and a line break as a new line. {date}, {today} and {tomorrow} are dates. */
+  text: string;
+  replies?: Reply[];
+  /** A button that opens a Flow, the step it names. */
+  flow?: Reply;
+}
+
+type Field =
+  | { type: 'date'; name: string; label: string; required?: boolean }
+  | { type: 'heading' | 'text'; text: string }
+  | { type: 'choice'; name: string; label: string; options: string[]; required?: boolean };
+
+interface Flow {
+  title: string;
+  intro?: string;
+  fields: Field[];
+  submit: string;
+  /** The step that answers it. */
+  to: string;
+}
+
+interface Step {
+  id: string;
+  /** The customer's message that opens it: the transcript shows it without JavaScript. */
+  entry?: string;
+  /** A notice in the middle of the chat, as WhatsApp shows dates. */
+  note?: string;
+  /** How long the contact takes to type each message, in milliseconds: the AI agent takes longer than the bot. */
+  delay?: number;
+  messages?: Message[];
+  flow?: Flow;
+  /** What the customer can type next, as buttons over the composer. After `late.hour`, they lead to `late.to`. */
+  suggestions?: { label: string; replies: string[]; to: string; late?: { hour: number; to: string } };
+}
+
+interface Props {
+  contact: { name: string; subtitle: string };
+  /** The customer's name, for screen readers: who says each message. */
+  customer: string;
+  /** Under the phone: what it is and where its messages come from. */
+  caption: string;
+  ui: { typing: string; composer: string; restart: string; log: string; close: string; footer: string };
+  /** The dates shown without JavaScript. */
+  samples: { date: string; today: string; tomorrow: string };
+  /** The first one opens the conversation. */
+  steps: Step[];
+  /** Prefix of the ids inside it. */
+  id?: string;
+}
+
+const { contact, customer, caption, ui, samples, steps, id = 'wa-chat' } = Astro.props;
+
+const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const withDates = (html: string) =>
+  html.replace(/\{(date|today|tomorrow)\}/g, (_, key: keyof typeof samples) => `<span data-wa-date="${key}">${escape(samples[key])}</span>`);
+// A message as HTML: its text escaped, **bold** as <b> (WhatsApp's formatting, not the paragraph's idea), its dates
+// marked so the script can set them.
+const rich = (text: string) =>
+  inlineRuns(text)
+    .map(({ type, text: run }) => {
+      const html = withDates(escape(run));
+      return type === 'strong' ? `<b>${html}</b>` : type === 'em' ? `<i>${html}</i>` : html;
+    })
+    .join('');
+const fieldId = (step: string, name: string) => `${id}-${step}-${name}`;
+---
+
+<figure class="wa-chat" data-wa-chat data-start={steps[0]?.id}>
+  <div class="wa-chat-phone">
+    <div class="wa-chat-screen">
+      <div class="wa-chat-status" aria-hidden="true">
+        <span class="wa-chat-clock" data-wa-clock>13:16</span>
+        <span class="wa-chat-island"></span>
+        <span class="wa-chat-signal">
+          <Icon name="signal_cellular_alt" size={18} />
+          <Icon name="wifi" size={18} />
+          <Icon name="battery_horiz_075" size={24} />
+        </span>
+      </div>
+
+      <div class="wa-chat-header" data-wa-behind>
+        <span class="wa-chat-back" aria-hidden="true"><Icon name="chevron_left" size={28} /></span>
+        <span class="wa-chat-avatar" aria-hidden="true"><Icon name="account_balance" size={22} /></span>
+        <span class="wa-chat-contact">
+          <span class="wa-chat-name"><span class="wa-chat-name-text">{contact.name}</span><Icon name="verified" size={16} /></span>
+          <span class="wa-chat-subtitle" data-wa-subtitle data-subtitle={contact.subtitle} data-typing={ui.typing}>{contact.subtitle}</span>
+        </span>
+        <span class="wa-chat-tools" aria-hidden="true">
+          <Icon name="videocam" />
+          <Icon name="call" size={22} />
+        </span>
+      </div>
+
+      <div class="wa-chat-log" data-wa-log data-wa-behind data-label={ui.log}>
+        {
+          steps.map((step) => (
+            <div class="wa-chat-step" data-wa-step={step.id} data-wa-delay={step.delay}>
+              {step.entry && (
+                <div class="wa-chat-row is-out" data-wa-entry>
+                  <div class="wa-chat-bubble">
+                    <span class="visually-hidden">{`${customer}: `}</span>
+                    <div class="wa-chat-text">{step.entry}</div>
+                    <span class="wa-chat-meta" aria-hidden="true">
+                      <span class="wa-chat-time" data-wa-time></span>
+                      <Icon name="done_all" size={16} />
+                    </span>
+                  </div>
+                </div>
+              )}
+              {step.note && (
+                <div class="wa-chat-note">
+                  <span>{step.note}</span>
+                </div>
+              )}
+              {step.messages?.map((message) => (
+                <div class="wa-chat-row is-in">
+                  <div class="wa-chat-bubble">
+                    <span class="visually-hidden">{`${contact.name}: `}</span>
+                    <div class="wa-chat-text" set:html={rich(message.text)} />
+                    <span class="wa-chat-meta" aria-hidden="true">
+                      <span class="wa-chat-time" data-wa-time></span>
+                    </span>
+                    {message.replies && (
+                      <div class="wa-chat-actions">
+                        {message.replies.map((reply) => (
+                          <button class="wa-chat-button is-reply" type="button" data-wa-say={reply.label} data-wa-to={reply.to} disabled>
+                            <Icon name="reply" size={18} />
+                            {reply.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {message.flow && (
+                      <div class="wa-chat-actions">
+                        <button class="wa-chat-button is-flow" type="button" data-wa-open={message.flow.to} disabled>
+                          <Icon name="article" size={18} />
+                          {message.flow.label}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+              {step.flow && (
+                <div class="wa-chat-sheet" data-wa-flow aria-labelledby={fieldId(step.id, 'title')}>
+                  <div class="wa-chat-sheet-bar">
+                    <button class="wa-chat-button is-close" type="button" data-wa-close disabled>
+                      <Icon name="close" />
+                      <span class="visually-hidden">{ui.close}</span>
+                    </button>
+                    <span class="wa-chat-sheet-name" id={fieldId(step.id, 'title')}>
+                      {step.flow.title}
+                    </span>
+                    <span class="wa-chat-sheet-more" aria-hidden="true">
+                      <Icon name="more_horiz" />
+                    </span>
+                  </div>
+                  <form class="wa-chat-form" data-wa-form data-wa-to={step.flow.to}>
+                    <div class="wa-chat-form-body">
+                      <p class="wa-chat-form-title" aria-hidden="true">{step.flow.title}</p>
+                      {step.flow.intro && <p class="wa-chat-form-intro">{step.flow.intro}</p>}
+                      {step.flow.fields.map((field) =>
+                        field.type === 'date' ? (
+                          <div class="wa-chat-form-field">
+                            <label class="wa-chat-form-label" for={fieldId(step.id, field.name)}>
+                              {field.label}
+                            </label>
+                            <input class="wa-chat-date" type="date" id={fieldId(step.id, field.name)} name={field.name} required={field.required} disabled />
+                          </div>
+                        ) : field.type === 'choice' ? (
+                          <fieldset class="wa-chat-form-choice">
+                            <legend class="wa-chat-form-label">{field.label}</legend>
+                            {field.options.map((option) => (
+                              <label class="wa-chat-option">
+                                <span>{option}</span>
+                                <input type="radio" name={field.name} value={option} required={field.required} disabled />
+                              </label>
+                            ))}
+                          </fieldset>
+                        ) : (
+                          <p class:list={['wa-chat-form-line', field.type === 'heading' && 'is-heading']}>{field.text}</p>
+                        )
+                      )}
+                    </div>
+                    <div class="wa-chat-form-foot">
+                      <button class="wa-chat-button is-submit" type="submit" disabled>
+                        {step.flow.submit}
+                      </button>
+                      <span class="wa-chat-managed">{ui.footer}</span>
+                    </div>
+                  </form>
+                </div>
+              )}
+              {step.suggestions && (
+                <div class="wa-chat-suggest" data-wa-suggest role="group" aria-labelledby={fieldId(step.id, 'suggestions')}>
+                  <span class="wa-chat-suggest-label" id={fieldId(step.id, 'suggestions')}>
+                    {step.suggestions.label}
+                  </span>
+                  {step.suggestions.replies.map((reply) => (
+                    <button
+                      class="wa-chat-button is-suggestion"
+                      type="button"
+                      data-wa-say={reply}
+                      data-wa-to={step.suggestions?.to}
+                      data-wa-late-hour={step.suggestions?.late?.hour}
+                      data-wa-late-to={step.suggestions?.late?.to}
+                      disabled
+                    >
+                      {reply}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))
+        }
+      </div>
+
+      <div class="wa-chat-suggestions" data-wa-suggestions data-wa-behind hidden></div>
+
+      <div class="wa-chat-composer" aria-hidden="true" data-wa-behind>
+        <Icon name="add" />
+        <span class="wa-chat-field">
+          <span>{ui.composer}</span>
+          <Icon name="mood" size={22} />
+        </span>
+        <Icon name="photo_camera" />
+        <Icon name="mic" />
+      </div>
+
+      <div class="wa-chat-overlay" data-wa-overlay hidden></div>
+    </div>
+  </div>
+
+  <template data-wa-out>
+    <div class="wa-chat-row is-out">
+      <div class="wa-chat-bubble">
+        <span class="visually-hidden">{`${customer}: `}</span>
+        <div class="wa-chat-text" data-wa-text></div>
+        <span class="wa-chat-meta" aria-hidden="true">
+          <span class="wa-chat-time" data-wa-time></span>
+          <Icon name="done_all" size={16} />
+        </span>
+      </div>
+    </div>
+  </template>
+
+  <div class="wa-chat-controls" data-wa-controls hidden>
+    <Button variant="quiet" class="wa-chat-restart" data-wa-restart>
+      <Icon name="restart_alt" size={20} />
+      {ui.restart}
+    </Button>
+  </div>
+
+  <figcaption class="wa-chat-caption">{caption}</figcaption>
+</figure>
+
+<script>
+  // Play the script: steps out of the transcript, Flows into the sheet layer, then the first step.
+  const DELAY = 700;
+  const pad = (value: number) => String(value).padStart(2, '0');
+  const isoDate = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+
+  for (const chat of document.querySelectorAll<HTMLElement>('[data-wa-chat]')) {
+    const log = chat.querySelector<HTMLElement>('[data-wa-log]');
+    const overlay = chat.querySelector<HTMLElement>('[data-wa-overlay]');
+    const suggestions = chat.querySelector<HTMLElement>('[data-wa-suggestions]');
+    const subtitle = chat.querySelector<HTMLElement>('[data-wa-subtitle]');
+    const outgoing = chat.querySelector<HTMLTemplateElement>('[data-wa-out]');
+    const controls = chat.querySelector<HTMLElement>('[data-wa-controls]');
+    const start = chat.dataset.start;
+    if (!log || !overlay || !suggestions || !subtitle || !outgoing || !controls || !start) continue;
+
+    const lang = document.documentElement.lang || undefined;
+    // 24 hours, as the screenshots show, except in English.
+    const clockFormat = new Intl.DateTimeFormat(lang, { hour: 'numeric', minute: '2-digit', hour12: lang?.startsWith('en') ?? false });
+    const dayFormat = new Intl.DateTimeFormat(lang, { day: '2-digit', month: '2-digit', year: 'numeric' });
+    // A clock as the phone shows it: hours and minutes, without a.m. or p.m.
+    const clock = (date: Date) =>
+      clockFormat
+        .formatToParts(date)
+        .filter(({ type, value }) => type === 'hour' || type === 'minute' || (type === 'literal' && value.trim()))
+        .map(({ value }) => value.trim())
+        .join('');
+    const behind = [...chat.querySelectorAll<HTMLElement>('[data-wa-behind]')];
+    const enable = (root: HTMLElement) =>
+      root.querySelectorAll<HTMLButtonElement | HTMLInputElement>('button, input').forEach((control) => {
+        control.disabled = false;
+      });
+
+    const steps = new Map<string, HTMLElement>();
+    const flows = new Map<string, HTMLElement>();
+    for (const step of [...log.querySelectorAll<HTMLElement>('[data-wa-step]')]) {
+      const name = step.dataset.waStep ?? '';
+      const sheet = step.querySelector<HTMLElement>('[data-wa-flow]');
+      if (sheet) {
+        sheet.setAttribute('role', 'dialog');
+        sheet.setAttribute('aria-modal', 'true');
+        sheet.hidden = true;
+        enable(sheet);
+        overlay.append(sheet);
+        flows.set(name, sheet);
+      } else {
+        steps.set(name, step);
+      }
+      step.remove();
+    }
+
+    let chosen: Date | null = null;
+    let queue: HTMLElement[] = [];
+    let added: HTMLElement[] = [];
+    let timer = 0;
+    let pace = DELAY;
+    let sheet: HTMLElement | null = null;
+    let opener: HTMLElement | null = null;
+
+    const setDates = (root: HTMLElement) => {
+      const today = new Date();
+      root.querySelectorAll<HTMLElement>('[data-wa-date]').forEach((element) => {
+        const key = element.dataset.waDate;
+        const date =
+          key === 'date' && chosen
+            ? chosen
+            : key === 'tomorrow'
+              ? new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1)
+              : today;
+        element.textContent = dayFormat.format(date);
+      });
+    };
+    const typing = (on: boolean) => {
+      subtitle.textContent = (on ? subtitle.dataset.typing : subtitle.dataset.subtitle) ?? '';
+      subtitle.classList.toggle('is-typing', on);
+    };
+    const put = (node: HTMLElement) => {
+      node.querySelectorAll<HTMLElement>('[data-wa-time]').forEach((element) => {
+        element.textContent = clockFormat.format(new Date());
+      });
+      setDates(node);
+      if (node.matches('[data-wa-suggest]')) {
+        suggestions.replaceChildren(node);
+        suggestions.hidden = false;
+      } else {
+        log.append(node);
+      }
+      log.scrollTop = log.scrollHeight;
+    };
+    // Once a step has arrived, its first button takes the focus, if the focus was in the phone.
+    const settle = () => {
+      typing(false);
+      const next = added.map((node) => node.querySelector<HTMLButtonElement>('button')).find(Boolean);
+      if (next && chat.contains(document.activeElement)) next.focus({ preventScroll: true });
+    };
+    // Each message waits while the header says the contact is typing; a notice or the suggestions come at once.
+    const play = () => {
+      const next = queue[0];
+      if (!next) {
+        settle();
+        return;
+      }
+      if (!next.matches('.wa-chat-row')) {
+        put(queue.shift() as HTMLElement);
+        play();
+        return;
+      }
+      typing(true);
+      timer = window.setTimeout(() => {
+        const node = queue.shift();
+        if (node) put(node);
+        play();
+      }, pace);
+    };
+    // Anything still on its way arrives at once, before the next answer.
+    const flush = () => {
+      window.clearTimeout(timer);
+      while (queue.length) put(queue.shift() as HTMLElement);
+      typing(false);
+    };
+    const run = (name: string, now = false) => {
+      const step = steps.get(name)?.cloneNode(true) as HTMLElement | undefined;
+      if (!step) return;
+      const items = [...step.children].filter((node) => !node.matches('[data-wa-entry]')) as HTMLElement[];
+      pace = Number(step.dataset.waDelay) || DELAY;
+      items.forEach(enable);
+      added = items;
+      if (now) {
+        items.forEach(put);
+        return;
+      }
+      queue = items;
+      play();
+    };
+    const say = (text: string) => {
+      flush();
+      suggestions.hidden = true;
+      suggestions.replaceChildren();
+      const row = outgoing.content.firstElementChild?.cloneNode(true) as HTMLElement | undefined;
+      const body = row?.querySelector<HTMLElement>('[data-wa-text]');
+      if (!row || !body) return;
+      body.textContent = text;
+      put(row);
+    };
+
+    const close = () => {
+      if (!sheet) return;
+      sheet.hidden = true;
+      overlay.hidden = true;
+      behind.forEach((element) => (element.inert = false));
+      sheet = null;
+      opener?.focus({ preventScroll: true });
+    };
+    const open = (name: string, from: HTMLElement) => {
+      const next = flows.get(name);
+      if (!next) return;
+      flush();
+      sheet = next;
+      opener = from;
+      next.querySelector('form')?.reset();
+      const date = next.querySelector<HTMLInputElement>('input[type="date"]');
+      if (date) date.min = isoDate(new Date());
+      overlay.hidden = false;
+      next.hidden = false;
+      behind.forEach((element) => (element.inert = true));
+      next.querySelector<HTMLElement>('input')?.focus();
+    };
+    const reset = () => {
+      flush();
+      close();
+      log.replaceChildren();
+      suggestions.hidden = true;
+      suggestions.replaceChildren();
+      chosen = null;
+      run(start, true);
+    };
+
+    chat.addEventListener('click', (event) => {
+      const button = (event.target as Element).closest<HTMLButtonElement>('button');
+      if (!button || !chat.contains(button)) return;
+      const { waSay, waTo, waLateHour, waLateTo, waOpen } = button.dataset;
+      if (waSay !== undefined && waTo) {
+        const late = waLateHour !== undefined && waLateTo && new Date().getHours() >= Number(waLateHour);
+        say(waSay);
+        run(late ? (waLateTo as string) : waTo);
+      } else if (waOpen) {
+        open(waOpen, button);
+      } else if (button.matches('[data-wa-close]')) {
+        close();
+      } else if (button.matches('[data-wa-restart]')) {
+        reset();
+      }
+    });
+
+    chat.addEventListener('submit', (event) => {
+      const form = event.target as HTMLFormElement;
+      if (!form.matches('[data-wa-form]')) return;
+      event.preventDefault();
+      const value = (form.elements.namedItem('date') as HTMLInputElement | null)?.value;
+      if (value) {
+        const [year, month, day] = value.split('-').map(Number);
+        chosen = new Date(year, month - 1, day);
+      }
+      close();
+      run(form.dataset.waTo ?? '');
+    });
+
+    // The sheet keeps the focus: Escape closes it, Tab goes round inside it.
+    overlay.addEventListener('keydown', (event) => {
+      if (!sheet) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusable = [...sheet.querySelectorAll<HTMLElement>('button, input')];
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+
+    const clockElement = chat.querySelector<HTMLElement>('[data-wa-clock]');
+    if (clockElement) clockElement.textContent = clock(new Date());
+    controls.hidden = false;
+    chat.classList.add('is-interactive');
+    reset();
+    // A live region from here on: the first message is on the page already, and only answers are announced.
+    log.setAttribute('role', 'log');
+    log.setAttribute('aria-label', log.dataset.label ?? '');
+    log.tabIndex = 0;
+  }
+</script>
+
+<style>
+  /* WhatsApp's layout and colors: inside the phone, WhatsApp's own (--color-wa-* in tokens.css), light or dark with
+     the visitor's theme, his call of 2026-12-15. The phone, the bank's avatar, the focus ring and what goes under
+     the phone keep the site's. */
+  .wa-chat {
+    margin-block: var(--space-12);
+  }
+
+  :global(.prose) > .wa-chat + :global(*) {
+    margin-top: 0;
+  }
+
+  .wa-chat-phone {
+    width: min(100%, 24rem);
+    margin-inline: auto;
+    padding: 0.625rem;
+    border: 1px solid var(--color-border);
+    border-radius: 3.25rem;
+    background: var(--color-surface-dark);
+  }
+
+  .wa-chat-screen {
+    position: relative;
+    container: wa-screen / inline-size;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 2.625rem;
+    background: var(--color-wa-wallpaper);
+    color: var(--color-wa-ink);
+    font-family: var(--font-text);
+    font-size: var(--type-size-sm);
+    line-height: 1.35;
+  }
+
+  /* The screen in an iPhone 16's proportions, 393 by 852 points, his call of 2026-12-15: as wide as the phone allows
+     and, in a short window, narrower, so the whole phone still fits on the screen with room around it. */
+  .is-interactive .wa-chat-phone {
+    width: min(100%, 24rem, calc((100svh - 5rem) * 393 / 852 + 1.25rem + 2px));
+  }
+
+  .is-interactive .wa-chat-screen {
+    aspect-ratio: 393 / 852;
+  }
+
+  /* The phone's status bar and the chat's header: decoration, as in a screenshot. */
+  .wa-chat-status {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 3rem;
+    padding: var(--space-3) var(--space-7) var(--space-1);
+    background: var(--color-wa-bar);
+    font-weight: 600;
+  }
+
+  .wa-chat-island {
+    position: absolute;
+    top: 0.625rem;
+    left: 50%;
+    width: min(6.25rem, 30cqi);
+    height: 1.75rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-dark);
+    translate: -50% 0;
+  }
+
+  .wa-chat-signal,
+  .wa-chat-tools {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .wa-chat-tools {
+    flex: none;
+    gap: var(--space-5);
+  }
+
+  /* The header of WhatsApp on an iPhone, his call of 2026-12-15: the back arrow, the avatar, the name with its badge over
+     "Business Account", one line each, cut with an ellipsis before they wrap, then the video and the call; the menu of
+     three dots is Android's. */
+  .wa-chat-header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4) var(--space-2) var(--space-1);
+    border-bottom: 1px solid var(--color-wa-line);
+    background: var(--color-wa-bar);
+  }
+
+  .wa-chat-back {
+    display: flex;
+    flex: none;
+  }
+
+  .wa-chat-avatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background: var(--color-accent);
+    color: var(--color-paper);
+  }
+
+  .wa-chat-contact {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .wa-chat-name {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+    font-size: var(--type-size-base);
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .wa-chat-name-text,
+  .wa-chat-subtitle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wa-chat-name :global(svg) {
+    flex: none;
+    color: var(--color-wa-blue);
+  }
+
+  .wa-chat-subtitle {
+    color: var(--color-wa-meta);
+    font-size: var(--type-size-tag);
+    line-height: 1.3;
+  }
+
+  /* On a small screen, as an iPhone SE or a short window makes it, the status bar and the header tighten, so the island
+     clears the signal and the name still fits. */
+  @container wa-screen (max-width: 18.5rem) {
+    .wa-chat-status {
+      padding-inline: var(--space-5);
+    }
+
+    .wa-chat-signal {
+      transform-origin: 100% 50%;
+      scale: 0.85;
+    }
+
+    .wa-chat-header {
+      gap: 0.375rem;
+      padding-right: var(--space-3);
+    }
+
+    .wa-chat-back {
+      margin-right: -0.375rem;
+    }
+
+    .wa-chat-back :global(svg) {
+      width: 1.5rem;
+      height: 1.5rem;
+    }
+
+    .wa-chat-avatar {
+      width: 2rem;
+      height: 2rem;
+    }
+
+    .wa-chat-avatar :global(svg) {
+      width: 1.125rem;
+      height: 1.125rem;
+    }
+
+    .wa-chat-name {
+      font-size: var(--type-size-sm);
+    }
+
+    .wa-chat-name :global(svg) {
+      width: 0.875rem;
+      height: 0.875rem;
+    }
+
+    .wa-chat-subtitle {
+      font-size: var(--type-size-tab);
+    }
+
+    .wa-chat-tools {
+      gap: var(--space-3);
+    }
+
+    .wa-chat-tools :global(svg) {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+  }
+
+  .wa-chat-subtitle.is-typing {
+    color: var(--color-wa-green);
+  }
+
+  /* The conversation. */
+  .wa-chat-log {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+
+  .is-interactive .wa-chat-log {
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .wa-chat-step {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .wa-chat-step + .wa-chat-step {
+    margin-top: var(--space-6);
+  }
+
+  .wa-chat-row {
+    display: flex;
+    margin-top: var(--space-2);
+  }
+
+  .wa-chat-row.is-out {
+    justify-content: flex-end;
+  }
+
+  .wa-chat-row.is-in + .wa-chat-row.is-in,
+  .wa-chat-row.is-out + .wa-chat-row.is-out {
+    margin-top: 2px;
+  }
+
+  .wa-chat-bubble {
+    position: relative;
+    max-width: 85%;
+    border-radius: var(--radius-control);
+    background: var(--color-wa-in);
+  }
+
+  .is-out > .wa-chat-bubble {
+    background: var(--color-wa-out);
+  }
+
+  /* The tail, on the first bubble of each run, as WhatsApp draws it. */
+  .wa-chat-bubble::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    border-top: 0.625rem solid var(--color-wa-in);
+  }
+
+  .is-in > .wa-chat-bubble {
+    border-start-start-radius: 0;
+  }
+
+  .is-in > .wa-chat-bubble::before {
+    left: -0.5rem;
+    border-left: 0.5rem solid transparent;
+  }
+
+  .is-out > .wa-chat-bubble {
+    border-start-end-radius: 0;
+  }
+
+  .is-out > .wa-chat-bubble::before {
+    right: -0.5rem;
+    border-top-color: var(--color-wa-out);
+    border-right: 0.5rem solid transparent;
+  }
+
+  .is-in + .is-in > .wa-chat-bubble,
+  .is-out + .is-out > .wa-chat-bubble {
+    border-radius: var(--radius-control);
+  }
+
+  .is-in + .is-in > .wa-chat-bubble::before,
+  .is-out + .is-out > .wa-chat-bubble::before {
+    content: none;
+  }
+
+  .wa-chat-text {
+    padding: var(--space-2) var(--space-3) 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  .wa-chat-text :global(b) {
+    font-weight: 700;
+  }
+
+  .wa-chat-meta {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 2px;
+    min-height: var(--space-2);
+    padding: 0 var(--space-2) var(--space-1) var(--space-3);
+    color: var(--color-wa-meta);
+    font-size: var(--type-size-tab);
+  }
+
+  .is-out .wa-chat-meta {
+    color: var(--color-wa-meta-out);
+  }
+
+  .wa-chat-meta :global(svg) {
+    color: var(--color-wa-blue);
+  }
+
+  .wa-chat-note {
+    display: flex;
+    justify-content: center;
+    margin-block: var(--space-3) var(--space-1);
+  }
+
+  .wa-chat-note > span {
+    max-width: 85%;
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-control);
+    background: var(--color-wa-in);
+    color: var(--color-wa-meta);
+    font-size: var(--type-size-meta);
+    text-align: center;
+  }
+
+  /* Every control in the phone: a 44px target. */
+  .wa-chat-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: 2.75rem;
+    padding: 0 var(--space-3);
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .wa-chat-button:disabled {
+    cursor: default;
+  }
+
+  .wa-chat-actions {
+    display: grid;
+    margin-top: var(--space-1);
+    border-top: 1px solid var(--color-wa-line);
+  }
+
+  .wa-chat-button.is-reply,
+  .wa-chat-button.is-flow {
+    width: 100%;
+    color: var(--color-wa-green);
+  }
+
+  .wa-chat-button.is-reply + .wa-chat-button.is-reply {
+    border-top: 1px solid var(--color-wa-line);
+  }
+
+  .wa-chat-button.is-flow {
+    font-weight: 600;
+  }
+
+  .wa-chat-button.is-reply:enabled:hover,
+  .wa-chat-button.is-flow:enabled:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  /* What the customer can type next, over the composer. */
+  .wa-chat-suggestions {
+    padding: var(--space-2) var(--space-4) 0;
+  }
+
+  .wa-chat-suggestions[hidden] {
+    display: none;
+  }
+
+  .wa-chat-suggest {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+  }
+
+  .wa-chat-suggestions .wa-chat-suggest {
+    margin-top: 0;
+  }
+
+  .wa-chat-suggest-label {
+    width: 100%;
+    color: var(--color-wa-meta);
+    font-size: var(--type-size-meta);
+    text-align: end;
+  }
+
+  .wa-chat-button.is-suggestion {
+    padding: 0 var(--space-4);
+    border: 1px solid var(--color-wa-green);
+    border-radius: var(--radius-pill);
+    background: var(--color-wa-out);
+    text-align: start;
+  }
+
+  .wa-chat-button.is-suggestion:enabled:hover {
+    background: var(--color-wa-in);
+  }
+
+  .wa-chat-composer {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-4) var(--space-5);
+    background: var(--color-wa-bar);
+  }
+
+  .wa-chat-field {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 2.25rem;
+    padding: 0 var(--space-2) 0 var(--space-4);
+    border-radius: var(--radius-pill);
+    background: var(--color-wa-field);
+    color: var(--color-wa-meta);
+  }
+
+  /* A Flow: in its place without JavaScript, a sheet over the chat with it. */
+  .wa-chat-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    background: var(--color-scrim);
+  }
+
+  .wa-chat-overlay[hidden],
+  .wa-chat-sheet[hidden] {
+    display: none;
+  }
+
+  .wa-chat-sheet {
+    display: flex;
+    flex-direction: column;
+    margin-top: var(--space-3);
+    overflow: hidden;
+    border: 1px solid var(--color-wa-line);
+    border-radius: var(--radius-card);
+    background: var(--color-wa-sheet);
+  }
+
+  .wa-chat-overlay .wa-chat-sheet {
+    width: 100%;
+    max-height: 88%;
+    margin: 0;
+    border: 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+  }
+
+  .wa-chat-sheet-bar {
+    display: grid;
+    grid-template-columns: 2.75rem 1fr 2.75rem;
+    align-items: center;
+    padding: var(--space-1);
+    border-bottom: 1px solid var(--color-wa-line);
+    background: var(--color-wa-bar);
+  }
+
+  .wa-chat-sheet-name {
+    font-size: var(--type-size-base);
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .wa-chat-sheet-more {
+    display: grid;
+    place-items: center;
+    color: var(--color-wa-meta);
+  }
+
+  .wa-chat-form {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .wa-chat-form-body {
+    overflow-y: auto;
+    padding: var(--space-5) var(--space-5) var(--space-2);
+  }
+
+  .wa-chat-form-title {
+    font-size: var(--type-size-row);
+    font-weight: 700;
+    line-height: var(--type-leading-heading);
+  }
+
+  .wa-chat-form-intro,
+  .wa-chat-form-line,
+  .wa-chat-form-field {
+    padding-block: var(--space-3);
+    border-bottom: 1px solid var(--color-wa-line);
+  }
+
+  .wa-chat-form-intro {
+    margin-top: var(--space-2);
+  }
+
+  .wa-chat-form-line.is-heading {
+    font-weight: 600;
+  }
+
+  .wa-chat-form-field {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  /* A field's question, as large as the text, in gray as WhatsApp shows it. */
+  .wa-chat-form-label {
+    padding: 0;
+    color: var(--color-wa-meta);
+    font-size: var(--type-size-sm);
+  }
+
+  .wa-chat-date {
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    accent-color: var(--color-wa-green);
+  }
+
+  /* A fieldset ignores its own padding above its legend, so the legend takes the space the date's question has. */
+  .wa-chat-form-choice {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .wa-chat-form-choice > .wa-chat-form-label {
+    padding: var(--space-3) 0 var(--space-1);
+  }
+
+  .wa-chat-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: 2.75rem;
+    border-bottom: 1px solid var(--color-wa-line);
+    cursor: pointer;
+  }
+
+  .wa-chat-option input {
+    flex: none;
+    width: 1.375rem;
+    height: 1.375rem;
+    margin: 0;
+    accent-color: var(--color-wa-green);
+  }
+
+  .wa-chat-form-foot {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-5) var(--space-4);
+    border-top: 1px solid var(--color-wa-line);
+  }
+
+  /* Its transparent border shows its shape in forced colors. */
+  .wa-chat-button.is-submit {
+    width: 100%;
+    min-height: 3rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    background: var(--color-wa-green);
+    color: var(--color-wa-on-green);
+    font-weight: 600;
+  }
+
+  .wa-chat-button.is-close {
+    width: 2.75rem;
+    padding: 0;
+  }
+
+  .wa-chat-managed {
+    color: var(--color-wa-meta);
+    font-size: var(--type-size-tab);
+  }
+
+  /* Under the phone. */
+  .wa-chat-controls {
+    display: flex;
+    justify-content: center;
+    margin-top: var(--space-5);
+  }
+
+  .wa-chat-controls[hidden] {
+    display: none;
+  }
+
+  .wa-chat-controls :global(.wa-chat-restart) {
+    gap: var(--space-2);
+  }
+
+  .wa-chat-caption {
+    margin-top: var(--space-4);
+    color: var(--color-text-secondary);
+    font-size: var(--type-size-sm);
+    line-height: 1.5;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .is-interactive .wa-chat-row,
+    .is-interactive .wa-chat-note {
+      animation: wa-chat-arrive 180ms ease-out;
+    }
+
+    @keyframes wa-chat-arrive {
+      from {
+        opacity: 0;
+        translate: 0 0.25rem;
+      }
+    }
+  }
+
+  @media (forced-colors: active) {
+    .wa-chat-bubble,
+    .wa-chat-note > span {
+      outline: 1px solid CanvasText;
+    }
+
+    .wa-chat-bubble::before {
+      content: none;
+    }
+  }
+</style>

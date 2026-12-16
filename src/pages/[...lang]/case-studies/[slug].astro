@@ -9,8 +9,10 @@ import FactSheet from '../../../components/FactSheet.astro';
 import CaseSummary from '../../../components/CaseSummary.astro';
 import CaseCard from '../../../components/CaseCard.astro';
 import Lightbox from '../../../components/Lightbox.astro';
+import CaseLock from '../../../components/CaseLock.astro';
 import { firstFigure, importPath } from '../../../lib/first-figure.mjs';
 import { getCaseStudies, type CaseStudy } from '../../../lib/case-studies';
+import { readingMinutes } from '../../../lib/reading-time.mjs';
 import { home } from '../../../data/home.mjs';
 import { LANGS, langParam, languages, localizePath, ui } from '../../../i18n.mjs';
 
@@ -19,11 +21,13 @@ import { LANGS, langParam, languages, localizePath, ui } from '../../../i18n.mjs
 // column, the hero as its first figure, h2 sections, paragraphs, lists and figures with captions, so Medium's import
 // keeps the structure. Each page's canonical points to itself (BaseLayout). Issue #21.
 // A case with a summary shows it between the head and the body (CaseSummary.astro). After the article, Next case
-// shows the card of the following case in the list, newest first; the oldest leads back to the newest.
+// shows the card of the following case in the list, newest first; the oldest leads back to the newest. An unlisted
+// case gets its page too, but no other case leads to it: its own Next case is the newest listed case.
+// A locked case shows a summary and a button that opens the full case here, with a password (CaseLock.astro).
 export async function getStaticPaths() {
   const paths = await Promise.all(
     LANGS.map(async (lang) =>
-      (await getCaseStudies(lang)).map((study) => ({
+      (await getCaseStudies(lang, { includeUnlisted: true })).map((study) => ({
         params: { lang: langParam(lang), slug: study.slug },
         props: { study, lang },
       }))
@@ -37,13 +41,11 @@ const { Content } = await render(study.entry);
 const data = study.data;
 const t = ui[lang];
 
-const words = (study.entry.body ?? '')
-  .replace(/^import .*$/gm, ' ')
-  .replace(/\{\/\*[\s\S]*?\*\/\}/g, ' ')
-  .replace(/<[^>]+>/g, ' ')
-  .split(/\s+/)
-  .filter(Boolean).length;
-const readingMinutes = Math.max(1, Math.round(words / 230));
+// The sealed files of the locked cases: the address of each one, and the reading time of its full text.
+const sealedName = `/src/encrypted/${study.slug}.${lang}.json`;
+const sealedUrls = import.meta.glob<string>('/src/encrypted/*.json', { eager: true, query: '?url', import: 'default' });
+const sealedMinutes = import.meta.glob<number>('/src/encrypted/*.json', { eager: true, import: 'minutes' });
+const minutes = data.locked ? sealedMinutes[sealedName] : readingMinutes(study.entry.body ?? '');
 
 const dateFormat = new Intl.DateTimeFormat(languages[lang].locale, { dateStyle: 'long', timeZone: 'UTC' });
 
@@ -52,9 +54,11 @@ const dateFormat = new Intl.DateTimeFormat(languages[lang].locale, { dateStyle: 
 const og = data.ogImage && (await getImage({ src: data.ogImage, width: Math.min(1200, data.ogImage.width), format: 'jpeg' }));
 
 // The next case, for the card after the article: the following one in the list, or the newest after the oldest.
+// An unlisted case is not in the list (index -1), so its next case is the newest one.
 const cases = await getCaseStudies(lang);
 const index = cases.findIndex((item) => item.slug === study.slug);
-const next = cases.length > 1 ? cases[(index + 1) % cases.length] : undefined;
+const others = cases.filter((item) => item.slug !== study.slug);
+const next = others.length > 0 ? cases[(index + 1) % cases.length] : undefined;
 // Every image a case can import, by project path, to turn the next case's first <Figure> into its card's picture.
 const images = import.meta.glob<ImageMetadata>('/src/assets/**/*.{jpg,jpeg,png,webp,avif,gif}', {
   eager: true,
@@ -83,7 +87,7 @@ const productFacts = data.product && [
 const meta = [
   { label: data.context.label, value: data.context.value },
   { label: t.meta.published, value: dateFormat.format(data.pubDate), datetime: data.pubDate.toISOString() },
-  { label: t.meta.readingTime, value: `${readingMinutes} min` },
+  { label: t.meta.readingTime, value: minutes && (data.locked ? `${minutes} min (${t.caseLock.fullCase})` : `${minutes} min`) },
 ];
 ---
 
@@ -109,6 +113,7 @@ const meta = [
       <div class="prose">
         <Content />
       </div>
+      {data.locked && <CaseLock slug={study.slug} title={data.title} src={sealedUrls[sealedName]} />}
       {data.credits && <p class="article-credits">{data.credits}</p>}
     </div>
   </article>

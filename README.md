@@ -35,6 +35,8 @@ npm run dev
 
 `npm run build` fails while any placeholder remains or a CV file is missing, so unfinished content never goes live. For a local test build only: `SKIP_PUBLISH_GUARD=1 npm run build`.
 
+A case study can be locked: its page shows a summary, and a password opens the full text in the browser. The repo and the site only carry that text sealed (AES-256-GCM, with a key from PBKDF2), in `src/encrypted/`. `npm run case:lock` seals it from a folder that git ignores, with the password in `.env`, so it only runs on my computer. The build fails if a locked case has no sealed file.
+
 `npm test` checks the built site in `dist/`: alt text on every image, no em or en dashes in the copy, canonical URLs and the CV links. It also checks the home: its first screen, proof cards without client names, the newest case, games and posts, the recommendations and the analytics events. It also checks that every page exists in English, Spanish and Portuguese, with the language switch, `hreflang` links and internal links that work. It also checks the design system: fonts served from the site, the palette, AA contrast in both themes, colors written only in the tokens, no shadows or gradients, a visible focus ring and 44px buttons. Run it after `npm run build`. The deploy workflow runs it too and stops the deploy if a check fails.
 
 ## Structure
@@ -47,8 +49,9 @@ src/content/writing/       posts, one MDX file each, published at /writing/<file
 src/content/writing/es/    Spanish translations, published at /es/writing/<file name>/ (pt/ for Portuguese)
 src/content/games/         game pages, one MDX file each, published at /games/<file name>/ (es/ and pt/ for translations)
 src/content/case-studies/  case studies, one MDX file each, published at /case-studies/<file name>/ (es/ and pt/ for translations)
+src/encrypted/             the full text of the locked cases, sealed, one file per language
 src/pages/[...lang]/       the home, the /case-studies, /writing and /games lists and each case, post and game page, per language
-src/lib/                   first-figure.mjs: each post's or case's first image for its thumbnail; case-studies.ts, posts.ts and games.ts: cases, posts and games per language
+src/lib/                   first-figure.mjs: each post's or case's first image for its thumbnail; case-studies.ts, posts.ts and games.ts: cases, posts and games per language; case-crypto.mjs: seals and opens a locked case
 public/games/<slug>/       the logo and favicon of each game page; each game publishes itself from its own repo
 src/assets/games/          images, optimized at build time
 src/assets/case-studies/   images of each case study, one folder per case, optimized at build time
@@ -58,6 +61,7 @@ src/styles/                design tokens (tokens.css) and global styles
 src/assets/fonts/          font files and their licenses
 design/templates/          design system reference: tokens, components and page templates
 integrations/              build guard
+scripts/                   case-lock.mjs: seals the full text of a locked case
 tests/                     checks for the built site (npm test)
 .github/workflows/         deploy to GitHub Pages
 ```

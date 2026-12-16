@@ -7,7 +7,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import config from '../astro.config.mjs';
-import { assertBuilt, isRedirect, pathForFile } from './site-checks.mjs';
+import { assertBuilt, isRedirect, pathForFile, unlistedCaseStudies } from './site-checks.mjs';
 import { LANGS, languages, langFromPath, localizePath } from '../src/i18n.mjs';
 import { site } from '../src/site.config.mjs';
 
@@ -100,9 +100,14 @@ for (const path of ['/', '/case-studies/', '/writing/', '/games/'].flatMap((path
 }
 
 // Scenario: los posts, los casos y los juegos comparten su propia imagen.
+// An unlisted case study, such as a summary waiting for its full case, may share the default image until it has its
+// own: only a link reaches it.
 const DETAIL = /^(?:\/(?:es|pt))?\/(?:writing|case-studies|games)\/[^/]+\/$/;
+const UNLISTED = unlistedCaseStudies(join(root, 'src/content/case-studies')).flatMap((slug) =>
+  LANGS.map((lang) => localizePath(`/case-studies/${slug}/`, lang))
+);
 test('posts, case studies and games share an image of their own', () => {
-  const details = pages.filter((page) => DETAIL.test(page.path));
+  const details = pages.filter((page) => DETAIL.test(page.path) && !UNLISTED.includes(page.path));
   assert.ok(details.length > 0, 'No posts, case studies or games in the build');
   const withDefault = details.filter((page) => metas(headOf(page.html), 'og:image')[0] === DEFAULT_IMAGE).map((page) => page.path);
   assert.deepEqual(withDefault, []);

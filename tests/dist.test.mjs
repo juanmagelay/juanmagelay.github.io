@@ -16,6 +16,7 @@ import {
   checkCanonical,
   findBrokenCvLinks,
   findLinks,
+  countClientNames,
   checkAnalytics,
   webpSize,
 } from './site-checks.mjs';
@@ -40,6 +41,33 @@ test('the site is built', () => {
 });
 
 const pages = existsSync(dist) ? await htmlFiles(dist) : [];
+
+// No client is named anywhere on the site: pages, feeds, sitemap, scripts and styles. Only the CV PDFs name them, so
+// whoever has the CV knows. His call of 2026-12-15. Pictures and PDFs are not text, so they are not read. The names are
+// not written here: countClientNames (site-checks.mjs) knows them by their fingerprint.
+const TEXT = /\.(html|xml|txt|json|js|mjs|css|svg|webmanifest|md)$/;
+async function textFiles(dir) {
+  const entries = await readdir(dir, { withFileTypes: true });
+  const files = await Promise.all(
+    entries.map((entry) => {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) return textFiles(path);
+      return TEXT.test(entry.name) ? [path] : [];
+    })
+  );
+  return files.flat();
+}
+
+test('no file of the site names a client: only the CV PDFs do', { skip: !existsSync(dist) }, async () => {
+  const files = await textFiles(dist);
+  assert.ok(files.length > pages.length, 'Fewer text files than pages');
+  const named = [];
+  for (const file of files) {
+    const count = countClientNames(await readFile(file, 'utf8'));
+    if (count) named.push(`${relative(dist, file)}: ${count} times`);
+  }
+  assert.deepEqual(named, []);
+});
 const builtFileExists = (sitePath) => existsSync(join(dist, sitePath));
 
 // Issue #11: the Spanish site links the Spanish CV. There is no Portuguese CV, so the Portuguese site links the English one.

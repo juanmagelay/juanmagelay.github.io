@@ -1,0 +1,50 @@
+---
+# Brazilian Portuguese translation of ../ai-collections.mdx, published at /pt/case-studies/ai-collections/.
+# Only the text goes here: tags, dates and images come from the original. Keep the file name.
+# The public part of a locked case, as the original: nothing that only the full case says goes here.
+# "Atendente" for the bank's human collections agent, as Brazilian collections teams say it. The client stays generic:
+# "um importante banco do México", "um banco mexicano".
+
+title: 'Cobrança no WhatsApp: formulários para responder, IA para negociar'
+dek: 'Como desenhei a cobrança de cartão de crédito de um banco mexicano para que a maioria das conversas não chegue a um atendente.'
+description: 'Como dividi a cobrança no WhatsApp de um banco mexicano entre formulários e um agente de IA, para que 3 em cada 4 conversas terminassem sem um atendente.'
+context:
+  label: 'Cliente da Auronix'
+  value: 'Importante banco do México'
+credits: 'Uma capa feita com o Gemini Pro a partir de capturas de tela da conversa, com dados fictícios.'
+product:
+  channels: 'WhatsApp: botões, WhatsApp Flows e um agente de IA'
+  clients: 'A equipe de cobrança de cartões de crédito'
+  users: 'Clientes de cartão de crédito em inadimplência inicial'
+  imageAlt: 'A capa, na vertical: o celular do centro, onde um banco fictício, o Auro Banco, pergunta a um cliente pelo WhatsApp o motivo do atraso, com um botão para compartilhá-lo, entre as bordas dos outros dois.'
+summary:
+  title: 'Em resumo'
+  items:
+    - label: 'Papel'
+      value: 'UX Manager na Auronix. Sem um designer conversacional disponível para esta conta, **cobri essa função hands-on por cerca de sete meses**, com o product owner e o time de desenvolvimento.'
+    - label: 'Problema'
+      value: '**Cada resposta a um lembrete de pagamento ia direto para um atendente**, mesmo quando o cliente só queria consultar o saldo ou avisar que já tinha pagado.'
+    - label: 'O que fiz'
+      value: '**Desenhei a conversa com botões e WhatsApp Flows**, com IA só para entender o que os clientes escrevem, e um agente de IA que negocia com os que dizem que não podem pagar.'
+highlights:
+  - '76% das conversas terminaram sem um atendente'
+  - '10,1% terminaram em um compromisso de pagamento'
+  - 'Satisfação de 4,38 de 5'
+---
+
+import Figure from '../../../components/Figure.astro';
+import BigNumber from '../../../components/BigNumber.astro';
+import BigNumberGrid from '../../../components/BigNumberGrid.astro';
+import cover from '../../../assets/case-studies/ai-collections/cover.jpg';
+
+<BigNumberGrid source="Resultados de 1 a 19 de junho de 2026 · dashboard do banco">
+  <BigNumber value="76%" label="das conversas terminaram sem um atendente" change="+76 pontos" versus="vs. 0% antes, quando todas iam para um" />
+  <BigNumber value="10,1%" label="das conversas terminaram em um compromisso de pagamento" change="+26%" versus="vs. 8% dos atendentes no chat" />
+  <BigNumber value="4,38" label="de 5 em satisfação dos clientes" change="+14%" versus="vs. 3,85 inicial dos atendentes" />
+</BigNumberGrid>
+
+<Figure
+  src={cover}
+  loading="eager"
+  alt="Capa: três celulares com conversas de WhatsApp, em espanhol, entre um banco fictício, Auro Banco, e uma cliente, sobre um fundo escuro com um brilho azul. À esquerda, um lembrete de pagamento com três botões: consultar saldo, já paguei e iniciar chat. No centro, o banco pergunta o motivo do atraso, com um botão para compartilhá-lo. À direita, um botão para escolher a data de pagamento, depois a promessa de pagamento registrada, $850.00 MXN para 18/12/2026, e os lugares onde pagar."
+/>

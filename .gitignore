@@ -24,3 +24,6 @@ material/
 
 # working drafts, such as a case study's final text before it goes into src/content/: local only
 _trabajo/
+
+# sources kept on this computer: local only
+privado/

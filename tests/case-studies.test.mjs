@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { assertBuilt, checkCanonical, findDashes, isRedirect, pathForFile } from './site-checks.mjs';
+import { assertBuilt, checkCanonical, countClientNames, findDashes, isRedirect, pathForFile } from './site-checks.mjs';
 import { CASE_STUDY_TAGS, LANGS, langFromPath, localizePath, ui } from '../src/i18n.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -82,6 +82,18 @@ test('every case study has a Spanish and a Portuguese version', () => {
   assert.deepEqual(missing, []);
 });
 
+// Scenario: los casos de estudio no nombran al cliente. A case says "a major Mexican bank" or similar, its description
+// too: since 2026-12-15, his call, only the CV names the client (dist.test.mjs checks the whole built site).
+test('no case study names a client, its description included', () => {
+  const files = originals.flatMap((name) => [name, `es/${name}`, `pt/${name}`]).filter((file) => existsSync(join(casesDir, file)));
+  const found = files.flatMap((file) => {
+    const source = readFileSync(join(casesDir, file), 'utf8');
+    const count = countClientNames(source);
+    return count ? [`${file}: ${count} times`] : [];
+  });
+  assert.deepEqual(found, []);
+});
+
 test('every tag has a name in each language', () => {
   for (const lang of LANGS) {
     assert.deepEqual(Object.keys(ui[lang].tags), [...CASE_STUDY_TAGS], `${lang}: tag names differ from CASE_STUDY_TAGS`);
@@ -153,7 +165,8 @@ for (const lang of LANGS) {
     const head = html.slice(start, html.indexOf('class="container container-reading', start));
     const list = head.match(new RegExp(`<ul\\b[^>]*aria-label="${ui[lang].tagsLabel}"[^>]*>([\\s\\S]*?)</ul>`))?.[1] ?? '';
     const tags = [...list.matchAll(/<li\b[^>]*class="tag"[^>]*>([\s\S]*?)<\/li>/g)].map(([, tag]) => stripTags(tag));
-    assert.deepEqual(tags, CASE_STUDY_TAGS.map((tag) => ui[lang].tags[tag]));
+    // El Diablo carries the six tags the site had before the collections case added its own.
+    assert.deepEqual(tags, ['game-ux-design', 'product-design', 'ux-research', 'marketing-analytics', 'product-strategy', 'game-design'].map((tag) => ui[lang].tags[tag]));
   });
 
   // Scenario: el pitch del juego y el punto de equilibrio se destacan en el color de acento.

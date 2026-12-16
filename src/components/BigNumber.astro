@@ -1,0 +1,92 @@
+---
+// A big number in the body of a case: the one figure a passage stands on, in the voice font and the accent color,
+// larger than the text, after a 1px line in the accent like the pull quote. Under it, what it measures, and where and
+// when it comes from in the data font. Plain paragraphs, so Medium's import keeps its text. Several side by side go in
+// a BigNumberGrid, which says once where they come from. Made for the collections case.
+interface Props {
+  /** The figure, such as "60%". */
+  value: string;
+  /** What it measures, read after the figure, such as "of orders came from the new page". */
+  label: string;
+  /** Where and when it comes from, such as "600 of 1,000 orders · May 2020". Left out inside a BigNumberGrid. */
+  source?: string;
+  /** How much it changed from an earlier result, such as "+20%", and that result, such as "vs. 50% in April". */
+  change?: string;
+  versus?: string;
+}
+
+const { value, label, source, change, versus } = Astro.props;
+---
+
+<div class="big-number">
+  <p class="big-number-value">{value}</p>
+  <p class="big-number-label">{label}</p>
+  {
+    change && (
+      <p class="big-number-comparison">
+        <strong>{change}</strong>{' '}
+        <span>{versus}</span>
+      </p>
+    )
+  }
+  {source && <p class="big-number-source">{source}</p>}
+</div>
+
+<style>
+  .big-number {
+    margin-block: var(--space-10);
+    padding-left: var(--space-6);
+    border-left: 1px solid var(--color-accent);
+  }
+
+  :global(.prose) > .big-number + :global(*) {
+    margin-top: 0;
+  }
+
+  /* Text style Display, as the home's headline. */
+  .big-number-value {
+    color: var(--color-accent);
+    font-family: var(--font-voice);
+    font-size: var(--type-size-display);
+    font-weight: 700;
+    line-height: var(--type-leading-display);
+    letter-spacing: var(--tracking-display);
+  }
+
+  /* As the pull quote's text, in ink. */
+  .big-number-label {
+    margin-top: var(--space-2);
+    font-family: var(--font-voice);
+    font-size: var(--type-size-h3);
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: var(--tracking-card);
+  }
+
+  /* Small, in the data font: the change in ink, and under it what it compares with. */
+  .big-number-comparison {
+    margin-top: var(--space-4);
+    color: var(--color-text-secondary);
+    font-family: var(--font-data);
+    font-size: var(--type-size-tag);
+    line-height: 1.4;
+  }
+
+  .big-number-comparison strong {
+    color: var(--color-ink);
+    font-size: var(--type-size-sm);
+  }
+
+  .big-number-comparison span {
+    display: block;
+    margin-top: var(--space-1);
+  }
+
+  .big-number-source {
+    margin-top: var(--space-3);
+    color: var(--color-text-secondary);
+    font-family: var(--font-data);
+    font-size: var(--type-size-tag);
+    line-height: 1.2;
+  }
+</style>
